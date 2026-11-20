@@ -3,16 +3,16 @@
  */
 
 export interface RegisterRequest {
-  firstName: string;
-  lastName: string;
+  /** Facultatif : pseudo, prénom, nom complet… ou rien. */
+  displayName?: string;
   email: string;
   password: string;
 }
 
 export interface UserResponse {
   id: string;
-  firstName: string;
-  lastName: string;
+  /** null si l'utilisateur ne l'a pas renseigné. */
+  displayName: string | null;
   email: string;
 }
 

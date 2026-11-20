@@ -341,19 +341,16 @@ components:
     RegisterRequest:
       type: object
       required:
-        - firstName
-        - lastName
         - email
         - password
       properties:
-        firstName:
+        displayName:
           type: string
-          minLength: 1
+          maxLength: 50
+          description: >-
+            Nom affiché, facultatif et libre (pseudo, prénom, nom complet…).
+            Aucune donnée d'identité n'est exigée.
           example: Camille
-        lastName:
-          type: string
-          minLength: 1
-          example: Martin
         email:
           type: string
           format: email
@@ -396,20 +393,17 @@ components:
       type: object
       required:
         - id
-        - firstName
-        - lastName
         - email
       properties:
         id:
           type: string
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
-        firstName:
+        displayName:
           type: string
+          nullable: true
+          description: Nom affiché choisi à l'inscription, null s'il n'a pas été renseigné.
           example: Camille
-        lastName:
-          type: string
-          example: Martin
         email:
           type: string
           format: email

@@ -29,14 +29,21 @@ public class AuthService {
         }
         User user = new User(
                 UUID.randomUUID().toString(),
-                request.firstName(),
-                request.lastName(),
+                normalizeDisplayName(request.displayName()),
                 email,
                 passwordEncoder.encode(request.password()));
         userRepository.save(user);
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, "Bearer",
-                new UserResponse(user.getId(), user.getFirstName(), user.getLastName(), user.getEmail()));
+                new UserResponse(user.getId(), user.getDisplayName(), user.getEmail()));
+    }
+
+    /** Nom affiché facultatif : espaces retirés, et null si vide. */
+    private String normalizeDisplayName(String displayName) {
+        if (displayName == null || displayName.isBlank()) {
+            return null;
+        }
+        return displayName.trim();
     }
     /**
      * INSCRIPTION — crée un compte puis renvoie un jeton d'accès et le profil créé.

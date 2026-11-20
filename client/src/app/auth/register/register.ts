@@ -24,8 +24,7 @@ export class Register {
   protected readonly successMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
-    firstName: ['', [Validators.required]],
-    lastName: ['', [Validators.required]],
+    displayName: ['', [Validators.maxLength(50)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
   });

@@ -10,8 +10,8 @@ import jakarta.persistence.Table;
 public class User {
         @Id
         private String id;
-        private String firstName;
-        private String lastName;
+        @Column(length = 50)
+        private String displayName; // facultatif : null si non renseigné
         @Column(unique = true, nullable = false)
         private String email;
         private String passwordHash;
@@ -19,11 +19,9 @@ public class User {
         public User() {
         }
 
-        public User(String id, String firstName, String lastName, String email, String passwordHash) {
+        public User(String id, String displayName, String email, String passwordHash) {
                 this.id = id;
-                this.firstName = firstName;
-
-                this.lastName = lastName;
+                this.displayName = displayName;
                 this.email = email;
                 this.passwordHash = passwordHash;
         }
@@ -36,20 +34,12 @@ public class User {
                 this.id = id;
         }
 
-        public String getFirstName() {
-                return firstName;
+        public String getDisplayName() {
+                return displayName;
         }
 
-        public void setFirstName(String firstName) {
-                this.firstName = firstName;
-        }
-
-        public String getLastName() {
-                return lastName;
-        }
-
-        public void setLastName(String lastName) {
-                this.lastName = lastName;
+        public void setDisplayName(String displayName) {
+                this.displayName = displayName;
         }
 
         public String getEmail() {

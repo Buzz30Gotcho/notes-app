@@ -38,7 +38,7 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ firstName: 'Camille', lastName: 'Martin', email: 'camille@example.com', password: '123' });
+    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: '123' });
     component.submit();
 
     httpMock.expectNone(`${API_BASE_URL}/auth/register`);
@@ -47,7 +47,7 @@ describe('Register', () => {
   it('should POST the form to /auth/register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
-    const formData = { firstName: 'Camille', lastName: 'Martin', email: 'camille@example.com', password: 'motdepasse123' };
+    const formData = { displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' };
 
     component.form.setValue(formData);
     component.submit();
@@ -58,16 +58,28 @@ describe('Register', () => {
     req.flush({ accessToken: 'token', tokenType: 'Bearer', user: { id: '1', ...formData } });
   });
 
+  it('should allow registering without a display name', () => {
+    const fixture = TestBed.createComponent(Register);
+    const component = fixture.componentInstance as any;
+
+    component.form.setValue({ displayName: '', email: 'camille@example.com', password: 'motdepasse123' });
+    component.submit();
+
+    const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
+    expect(req.request.method).toBe('POST');
+    req.flush({ accessToken: 'token', tokenType: 'Bearer', user: { id: '1', displayName: null, email: 'camille@example.com' } });
+  });
+
   it('should show a success message on 201', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ firstName: 'Camille', lastName: 'Martin', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
     req.flush(
-      { accessToken: 'token', tokenType: 'Bearer', user: { id: '1', firstName: 'Camille', lastName: 'Martin', email: 'camille@example.com' } },
+      { accessToken: 'token', tokenType: 'Bearer', user: { id: '1', displayName: 'Camille', email: 'camille@example.com' } },
       { status: 201, statusText: 'Created' },
     );
     fixture.detectChanges(); // met à jour le HTML
@@ -79,7 +91,7 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ firstName: 'Camille', lastName: 'Martin', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
@@ -93,7 +105,7 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ firstName: 'Camille', lastName: 'Martin', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);

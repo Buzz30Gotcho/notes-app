@@ -41,7 +41,7 @@ public class JwtService {
      *
      * Logique :
      * - subject = user.id() (l'identité portée par le token)
-     * - claims = email, firstName... (optionnel)
+     * - claims = email (optionnel)
      * - issuedAt = maintenant ; expiration = maintenant + expirationMinutes
      * - signer avec la clé HS256 dérivée de `secret`
      */
