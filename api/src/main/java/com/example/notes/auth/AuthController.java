@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.notes.auth.dto.AuthResponse;
 import com.example.notes.auth.dto.RegisterRequest;
-
+import com.example.notes.auth.dto.LoginRequest;
 import jakarta.validation.Valid;
 
 /**
@@ -32,4 +32,9 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        AuthResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
+    }
 }
