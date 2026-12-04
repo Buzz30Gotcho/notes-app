@@ -26,8 +26,7 @@ class AuthControllerTest {
     void register_returns201_withTokenAndUser() throws Exception {
         String body = """
                 {
-                  "firstName": "Camille",
-                  "lastName": "Martin",
+                  "displayName": "Camille",
                   "email": "camille.ok@example.com",
                   "password": "motdepasse123"
                 }
@@ -40,16 +39,33 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.user.id").isNotEmpty())
-                .andExpect(jsonPath("$.user.firstName").value("Camille"))
+                .andExpect(jsonPath("$.user.displayName").value("Camille"))
                 .andExpect(jsonPath("$.user.email").value("camille.ok@example.com"));
+    }
+
+    @Test
+    void register_returns201_withoutDisplayName() throws Exception {
+        // displayName est facultatif : on peut s'inscrire sans donner de nom.
+        String body = """
+                {
+                  "email": "anonyme@example.com",
+                  "password": "motdepasse123"
+                }
+                """;
+
+        mockMvc.perform(post("/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.email").value("anonyme@example.com"))
+                .andExpect(jsonPath("$.user.displayName").doesNotExist());
     }
 
     @Test
     void register_returns400_whenEmailInvalid() throws Exception {
         String body = """
                 {
-                  "firstName": "Camille",
-                  "lastName": "Martin",
+                  "displayName": "Camille",
                   "email": "pas-un-email",
                   "password": "motdepasse123"
                 }
@@ -66,8 +82,7 @@ class AuthControllerTest {
     void register_returns400_whenPasswordTooShort() throws Exception {
         String body = """
                 {
-                  "firstName": "Camille",
-                  "lastName": "Martin",
+                  "displayName": "Camille",
                   "email": "short.pwd@example.com",
                   "password": "123"
                 }
@@ -83,8 +98,7 @@ class AuthControllerTest {
     void register_returns409_whenEmailAlreadyUsed() throws Exception {
         String body = """
                 {
-                  "firstName": "Camille",
-                  "lastName": "Martin",
+                  "displayName": "Camille",
                   "email": "duplicate@example.com",
                   "password": "motdepasse123"
                 }

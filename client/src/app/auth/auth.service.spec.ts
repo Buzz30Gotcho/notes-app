@@ -23,7 +23,7 @@ describe('AuthService', () => {
 
     it('should POST to /auth/register', () => {
         // 1. PRÉPARER
-        const request = { firstName: 'John', lastName: 'Doe', email: 'john.doe@example.com', password: 'password123' };
+        const request = { displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' };
 
         // 2. AGIR
         service.register(request).subscribe();

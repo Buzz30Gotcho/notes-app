@@ -3,13 +3,9 @@
 
   <form [formGroup]="form" (ngSubmit)="submit()">
     <label>
-      Prénom
-      <input type="text" formControlName="firstName" autocomplete="given-name" />
-    </label>
-
-    <label>
-      Nom
-      <input type="text" formControlName="lastName" autocomplete="family-name" />
+      Nom affiché (facultatif)
+      <input type="text" formControlName="displayName" autocomplete="nickname" maxlength="50"
+             placeholder="Pseudo, prénom… ou rien" />
     </label>
 
     <label>
