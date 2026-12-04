@@ -15,14 +15,7 @@ import io.jsonwebtoken.security.Keys;
 
 /**
  * Génération et validation des jetons JWT (signés en HS256).
- *
- * ┌─────────────────────────────────────────────────────────────────────────┐
- * │ ZONE D'ENTRAÎNEMENT 💪 │
- * │ Les valeurs jwt.secret et jwt.expiration-minutes viennent de │
- * │ application.properties et sont déjà injectées ci-dessous. │
- * │ La librairie disponible est io.jsonwebtoken (jjwt 0.12.6). │
- * └─────────────────────────────────────────────────────────────────────────┘
- */
+ **/
 @Service
 public class JwtService {
 
@@ -36,15 +29,6 @@ public class JwtService {
         this.expirationMinutes = expirationMinutes;
     }
 
-    /**
-     * Construit un JWT pour un utilisateur.
-     *
-     * Logique :
-     * - subject = user.id() (l'identité portée par le token)
-     * - claims = email (optionnel)
-     * - issuedAt = maintenant ; expiration = maintenant + expirationMinutes
-     * - signer avec la clé HS256 dérivée de `secret`
-     */
     public String generateToken(User user) {
         Instant now = Instant.now();
         Instant expiration = now.plus(expirationMinutes, ChronoUnit.MINUTES);
@@ -63,11 +47,6 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    /**
-     * Valide la signature + l'expiration d'un token et renvoie le subject (user
-     * id).
-     * Lève une exception si le token est invalide/expiré.
-     */
     public String extractUserId(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey())
