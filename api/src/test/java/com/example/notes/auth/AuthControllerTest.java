@@ -12,8 +12,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Tests de l'endpoint POST /auth/register, un cas par code de réponse du contrat.
- * NB : MockMvc ne tient pas compte du context-path /api, le chemin testé est donc /auth/register.
+ * Tests des endpoints POST /auth/register et POST /auth/login, un cas par code de réponse du contrat.
+ * NB : MockMvc ne tient pas compte du context-path /api, les chemins testés sont donc /auth/register et /auth/login.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -115,6 +115,92 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void login_returns200_withTokenAndUser() throws Exception {
+        String body = """
+                {
+                  "email": "login.ok@example.com",
+                  "password": "motdepasse123"
+                }
+                """;
+
+        // 1) On crée le compte
+        mockMvc.perform(post("/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isCreated());
+
+        // 2) On se connecte avec ce compte
+        mockMvc.perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.user.email").value("login.ok@example.com"));
+    }
+
+    @Test
+    void login_returns401_whenPasswordWrong() throws Exception {
+        String registerBody = """
+                {
+                  "email": "wrong.pwd@example.com",
+                  "password": "motdepasse123"
+                }
+                """;
+        String loginBody = """
+                {
+                  "email": "wrong.pwd@example.com",
+                  "password": "mauvaismdp123"
+                }
+                """;
+
+        // 1) On crée le compte
+        mockMvc.perform(post("/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(registerBody))
+                .andExpect(status().isCreated());
+
+        // 2) On se connecte avec un mauvais mot de passe : refusé
+        mockMvc.perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(loginBody))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void login_returns401_whenEmailUnknown() throws Exception {
+        // Aucun compte n'est créé avec cet e-mail : la connexion doit être refusée.
+        String body = """
+                {
+                  "email": "inconnu@example.com",
+                  "password": "motdepasse123"
+                }
+                """;
+
+        mockMvc.perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void login_returns400_whenEmailInvalid() throws Exception {
+        String body = """
+                {
+                  "email": "pas-un-email",
+                  "password": "motdepasse123"
+                }
+                """;
+
+        mockMvc.perform(post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }
 }
