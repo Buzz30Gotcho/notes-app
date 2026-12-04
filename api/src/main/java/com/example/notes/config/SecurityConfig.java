@@ -38,6 +38,11 @@ public class SecurityConfig {
                     response.setCharacterEncoding("UTF-8");
                     response.getWriter().write("{\"message\":\"Authentification requise\"}");
                 }))
+                // CSP : l'API ne renvoie que du JSON, elle n'a donc besoin de charger AUCUNE ressource
+                // (ni script, ni style, ni image) et ne doit jamais être affichée dans une iframe.
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp
+                                .policyDirectives("default-src 'none'; frame-ancestors 'none'")))
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService),
                         UsernamePasswordAuthenticationFilter.class);
 
