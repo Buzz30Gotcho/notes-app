@@ -59,4 +59,10 @@ public class AuthService {
                 new UserResponse(user.getId(), user.getDisplayName(), user.getEmail()));
 
     }
+
+    public UserResponse getCurrentUser(String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new InvalidCredentialsException());
+        return new UserResponse(user.getId(), user.getDisplayName(), user.getEmail());
+    }
 }
