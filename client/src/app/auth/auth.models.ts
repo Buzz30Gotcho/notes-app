@@ -9,6 +9,11 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
 export interface UserResponse {
   id: string;
   /** null si l'utilisateur ne l'a pas renseigné. */

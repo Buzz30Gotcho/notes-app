@@ -36,4 +36,27 @@ describe('AuthService', () => {
         req.flush({});
     });
 
+    it('should GET /users/me', () => {
+        service.me().subscribe((user) => {
+            expect(user.email).toBe('camille@example.com');
+        });
+
+        const req = httpMock.expectOne(`${API_BASE_URL}/users/me`);
+        expect(req.request.method).toBe('GET');
+        req.flush({ id: '1', displayName: 'Camille', email: 'camille@example.com' });
+    });
+
+    it('should save, read and remove the token', () => {
+        localStorage.clear();
+        expect(service.isLoggedIn()).toBe(false);
+
+        service.saveToken('token-123');
+        expect(service.getToken()).toBe('token-123');
+        expect(service.isLoggedIn()).toBe(true);
+
+        service.logout();
+        expect(service.getToken()).toBeNull();
+        expect(service.isLoggedIn()).toBe(false);
+    });
+
 });
