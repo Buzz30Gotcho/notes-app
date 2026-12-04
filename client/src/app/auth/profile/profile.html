@@ -1,0 +1,19 @@
+<main class="profile">
+  <h1>Mon profil</h1>
+
+  @if (user(); as user) {
+    <dl>
+      <dt>Nom affiché</dt>
+      <dd>{{ user.displayName ?? 'Non renseigné' }}</dd>
+
+      <dt>E-mail</dt>
+      <dd>{{ user.email }}</dd>
+    </dl>
+
+    <button type="button" (click)="logout()">Se déconnecter</button>
+  } @else if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  } @else {
+    <p>Chargement…</p>
+  }
+</main>
