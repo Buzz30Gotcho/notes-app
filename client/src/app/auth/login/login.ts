@@ -3,11 +3,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { ApiError } from '../auth.models';
+import { ApiError, SERVER_UNREACHABLE } from '../auth.models';
 import { AuthService } from '../auth.service';
 
 /**
- * Formulaire de connexion. Appelle POST /auth/login, garde le token reçu
+ * Formulaire de connexion. Appelle POST /auth/login (l'API pose le cookie JWT)
  * puis redirige vers les notes. Affiche les erreurs (400 données invalides, 401 identifiants invalides).
  */
 @Component({
@@ -39,10 +39,9 @@ export class Login {
 
     this.loading.set(true);
     this.authService.login(this.form.getRawValue()).subscribe({
-      next: (response) => {
+      next: () => {
         this.loading.set(false);
-        // On garde le token : il sera envoyé avec les prochaines requêtes.
-        this.authService.saveToken(response.accessToken);
+        // L'API a posé le cookie access_token : le navigateur l'enverra tout seul ensuite.
         this.router.navigateByUrl('/notes');
       },
       error: (err: HttpErrorResponse) => {
@@ -53,6 +52,8 @@ export class Login {
           this.errorMessage.set(apiError?.message ?? 'Adresse e-mail ou mot de passe invalide.');
         } else if (err.status === 400) {
           this.errorMessage.set(apiError?.message ?? 'Les données envoyées sont invalides.');
+        } else if (err.status === 0) {
+          this.errorMessage.set(SERVER_UNREACHABLE);
         } else {
           this.errorMessage.set('Une erreur est survenue. Réessayez plus tard.');
         }

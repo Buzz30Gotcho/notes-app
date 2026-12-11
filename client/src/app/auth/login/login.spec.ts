@@ -4,14 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../api.config';
+import { AuthService } from '../auth.service';
 import { Login } from './login';
 
 describe('Login', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
-    localStorage.clear();
-
     await TestBed.configureTestingModule({
       imports: [Login],
       // Le faux serveur : aucune requête ne part vers le vrai back.
@@ -23,7 +22,6 @@ describe('Login', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
   });
 
   it('should create', () => {
@@ -40,7 +38,7 @@ describe('Login', () => {
     httpMock.expectNone(`${API_BASE_URL}/auth/login`);
   });
 
-  it('should POST the form to /auth/login, save the token and go to the notes', () => {
+  it('should POST the form to /auth/login, remember the user and go to the notes', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Login);
     const component = fixture.componentInstance as any;
@@ -52,14 +50,14 @@ describe('Login', () => {
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/login`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(formData);
-    req.flush({ accessToken: 'token-123', tokenType: 'Bearer', user: { id: '1', displayName: null, email: formData.email } });
+    req.flush({ user: { id: '1', displayName: null, email: formData.email } });
     fixture.detectChanges();
 
-    expect(localStorage.getItem('accessToken')).toBe('token-123');
+    expect(TestBed.inject(AuthService).isLoggedIn()).toBe(true);
     expect(navigate).toHaveBeenCalledWith('/notes');
   });
 
-  it('should show an error message on 401 and not save a token', () => {
+  it('should show an error message on 401 and stay logged out', () => {
     const fixture = TestBed.createComponent(Login);
     const component = fixture.componentInstance as any;
 
@@ -70,7 +68,7 @@ describe('Login', () => {
     req.flush({ message: 'Adresse e-mail ou mot de passe invalide' }, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
 
-    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(TestBed.inject(AuthService).isLoggedIn()).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Adresse e-mail ou mot de passe invalide');
   });
 });

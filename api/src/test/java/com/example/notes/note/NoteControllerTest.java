@@ -1,5 +1,6 @@
 package com.example.notes.note;
 
+import static com.example.notes.CsrfTestUtils.xsrf;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,9 +15,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.example.notes.auth.AuthCookieService;
 import com.jayway.jsonpath.JsonPath;
+
+import jakarta.servlet.http.Cookie;
 
 /**
  * Tests des endpoints /notes (routes protégées par JWT).
@@ -31,28 +36,28 @@ class NoteControllerTest {
 
     // ---------- Outils ----------
 
-    /** Inscrit un utilisateur et renvoie son token. */
-    private String registerAndGetToken(String email) throws Exception {
-        String response = mockMvc.perform(post("/auth/register")
+    /** Inscrit un utilisateur et renvoie son cookie JWT (access_token). */
+    private Cookie registerAndGetToken(String email) throws Exception {
+        MvcResult result = mockMvc.perform(post("/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "email": "%s", "password": "motdepasse123" }
                         """.formatted(email)))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(response, "$.accessToken");
+                .andReturn();
+        return result.getResponse().getCookie(AuthCookieService.COOKIE_NAME);
     }
 
     /** POST /notes avec un token et un corps JSON. */
-    private ResultActions postNote(String token, String body) throws Exception {
-        return mockMvc.perform(post("/notes")
-                .header("Authorization", "Bearer " + token)
+    private ResultActions postNote(Cookie token, String body) throws Exception {
+        return mockMvc.perform(post("/notes").with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
 
     /** Crée une note et renvoie son id. */
-    private String createNote(String token, String body) throws Exception {
+    private String createNote(Cookie token, String body) throws Exception {
         String response = postNote(token, body)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -60,9 +65,9 @@ class NoteControllerTest {
     }
 
     /** Crée une catégorie et renvoie son id. */
-    private String createCategory(String token, String name) throws Exception {
-        String response = mockMvc.perform(post("/categories")
-                .header("Authorization", "Bearer " + token)
+    private String createCategory(Cookie token, String name) throws Exception {
+        String response = mockMvc.perform(post("/categories").with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "name": "%s" }
@@ -72,9 +77,9 @@ class NoteControllerTest {
         return JsonPath.read(response, "$.id");
     }
 
-    private ResultActions patchNote(String token, String noteId, String body) throws Exception {
-        return mockMvc.perform(patch("/notes/" + noteId)
-                .header("Authorization", "Bearer " + token)
+    private ResultActions patchNote(Cookie token, String noteId, String body) throws Exception {
+        return mockMvc.perform(patch("/notes/" + noteId).with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
@@ -83,7 +88,7 @@ class NoteControllerTest {
 
     @Test
     void create_returns201_withDefaults() throws Exception {
-        String token = registerAndGetToken("note.create@example.com");
+        Cookie token = registerAndGetToken("note.create@example.com");
 
         postNote(token, """
                 { "title": "Séance de musculation", "content": "Jambes, 45 minutes." }
@@ -101,7 +106,7 @@ class NoteControllerTest {
 
     @Test
     void create_returns201_withAllFields() throws Exception {
-        String token = registerAndGetToken("note.full@example.com");
+        Cookie token = registerAndGetToken("note.full@example.com");
         String categoryId = createCategory(token, "Sport");
 
         postNote(token, """
@@ -116,7 +121,7 @@ class NoteControllerTest {
 
     @Test
     void create_returns400_whenTitleBlank() throws Exception {
-        String token = registerAndGetToken("note.blank@example.com");
+        Cookie token = registerAndGetToken("note.blank@example.com");
 
         postNote(token, """
                 { "title": "  ", "content": "x" }
@@ -127,7 +132,7 @@ class NoteControllerTest {
 
     @Test
     void create_returns400_whenContentMissing() throws Exception {
-        String token = registerAndGetToken("note.nocontent@example.com");
+        Cookie token = registerAndGetToken("note.nocontent@example.com");
 
         postNote(token, """
                 { "title": "Titre" }
@@ -137,7 +142,7 @@ class NoteControllerTest {
 
     @Test
     void create_returns400_whenStatusUnknown() throws Exception {
-        String token = registerAndGetToken("note.badstatus@example.com");
+        Cookie token = registerAndGetToken("note.badstatus@example.com");
 
         postNote(token, """
                 { "title": "Titre", "content": "x", "status": "en-cours" }
@@ -147,7 +152,7 @@ class NoteControllerTest {
 
     @Test
     void create_returns404_whenCategoryUnknown() throws Exception {
-        String token = registerAndGetToken("note.nocat@example.com");
+        Cookie token = registerAndGetToken("note.nocat@example.com");
 
         postNote(token, """
                 { "title": "Titre", "content": "x", "categoryId": "00000000-0000-0000-0000-000000000000" }
@@ -158,8 +163,8 @@ class NoteControllerTest {
 
     @Test
     void create_returns404_whenCategoryBelongsToAnotherUser() throws Exception {
-        String camille = registerAndGetToken("note.cat.camille@example.com");
-        String sam = registerAndGetToken("note.cat.sam@example.com");
+        Cookie camille = registerAndGetToken("note.cat.camille@example.com");
+        Cookie sam = registerAndGetToken("note.cat.sam@example.com");
         String samCategory = createCategory(sam, "Travail");
 
         // Camille ne peut pas ranger sa note dans la catégorie de Sam.
@@ -171,7 +176,7 @@ class NoteControllerTest {
 
     @Test
     void create_returns401_withoutToken() throws Exception {
-        mockMvc.perform(post("/notes")
+        mockMvc.perform(post("/notes").with(xsrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "title": "Titre", "content": "x" }
@@ -183,8 +188,8 @@ class NoteControllerTest {
 
     @Test
     void list_returnsOnlyTheUsersNotes() throws Exception {
-        String camille = registerAndGetToken("note.list.camille@example.com");
-        String sam = registerAndGetToken("note.list.sam@example.com");
+        Cookie camille = registerAndGetToken("note.list.camille@example.com");
+        Cookie sam = registerAndGetToken("note.list.sam@example.com");
         createNote(camille, """
                 { "title": "Note de Camille 1", "content": "x" }
                 """);
@@ -195,7 +200,7 @@ class NoteControllerTest {
                 { "title": "Note de Sam", "content": "x" }
                 """);
 
-        mockMvc.perform(get("/notes").header("Authorization", "Bearer " + camille))
+        mockMvc.perform(get("/notes").cookie(camille))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[?(@.title == 'Note de Sam')]").isEmpty());
@@ -203,7 +208,7 @@ class NoteControllerTest {
 
     @Test
     void list_filtersByStatusCategoryAndDates() throws Exception {
-        String token = registerAndGetToken("note.filter@example.com");
+        Cookie token = registerAndGetToken("note.filter@example.com");
         String sport = createCategory(token, "Sport");
         createNote(token, """
                 { "title": "Footing", "content": "x", "status": "completed",
@@ -218,44 +223,44 @@ class NoteControllerTest {
 
         // Par statut
         mockMvc.perform(get("/notes").param("status", "completed")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].title").value("Footing"));
 
         // Par catégorie
         mockMvc.perform(get("/notes").param("categoryId", sport)
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(jsonPath("$", hasSize(2)));
 
         // Par période (bornes incluses)
         mockMvc.perform(get("/notes").param("from", "2026-06-01").param("to", "2026-06-15")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].title").value("Piscine"));
 
         // Filtres combinés
         mockMvc.perform(get("/notes").param("categoryId", sport).param("status", "active")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].title").value("Piscine"));
     }
 
     @Test
     void list_returns400_whenFiltersInvalid() throws Exception {
-        String token = registerAndGetToken("note.badfilter@example.com");
+        Cookie token = registerAndGetToken("note.badfilter@example.com");
 
         mockMvc.perform(get("/notes").param("status", "nimporte")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").isNotEmpty());
 
         mockMvc.perform(get("/notes").param("from", "pas-une-date")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/notes").param("from", "2026-12-31").param("to", "2026-01-01")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(status().isBadRequest());
     }
 
@@ -269,12 +274,12 @@ class NoteControllerTest {
 
     @Test
     void get_returns200_forOwnNote() throws Exception {
-        String token = registerAndGetToken("note.get@example.com");
+        Cookie token = registerAndGetToken("note.get@example.com");
         String noteId = createNote(token, """
                 { "title": "Lire un livre", "content": "Chapitre 3" }
                 """);
 
-        mockMvc.perform(get("/notes/" + noteId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/notes/" + noteId).cookie(token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(noteId))
                 .andExpect(jsonPath("$.title").value("Lire un livre"));
@@ -282,24 +287,24 @@ class NoteControllerTest {
 
     @Test
     void get_returns404_forUnknownNote() throws Exception {
-        String token = registerAndGetToken("note.get404@example.com");
+        Cookie token = registerAndGetToken("note.get404@example.com");
 
         mockMvc.perform(get("/notes/00000000-0000-0000-0000-000000000000")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     @Test
     void get_returns404_forAnotherUsersNote() throws Exception {
-        String camille = registerAndGetToken("note.get.camille@example.com");
-        String sam = registerAndGetToken("note.get.sam@example.com");
+        Cookie camille = registerAndGetToken("note.get.camille@example.com");
+        Cookie sam = registerAndGetToken("note.get.sam@example.com");
         String samNote = createNote(sam, """
                 { "title": "Secret", "content": "x" }
                 """);
 
         // 404 et pas 403 : on ne révèle même pas que la note existe.
-        mockMvc.perform(get("/notes/" + samNote).header("Authorization", "Bearer " + camille))
+        mockMvc.perform(get("/notes/" + samNote).cookie(camille))
                 .andExpect(status().isNotFound());
     }
 
@@ -307,7 +312,7 @@ class NoteControllerTest {
 
     @Test
     void update_changesOnlySentFields() throws Exception {
-        String token = registerAndGetToken("note.patch@example.com");
+        Cookie token = registerAndGetToken("note.patch@example.com");
         String noteId = createNote(token, """
                 { "title": "Footing", "content": "10 km", "date": "2026-10-09" }
                 """);
@@ -325,7 +330,7 @@ class NoteControllerTest {
 
     @Test
     void update_canSetAndRemoveCategoryAndDate() throws Exception {
-        String token = registerAndGetToken("note.patch.cat@example.com");
+        Cookie token = registerAndGetToken("note.patch.cat@example.com");
         String sport = createCategory(token, "Sport");
         String noteId = createNote(token, """
                 { "title": "Footing", "content": "x", "date": "2026-10-09" }
@@ -351,7 +356,7 @@ class NoteControllerTest {
 
     @Test
     void update_returns400_whenBodyEmptyOrTitleBlank() throws Exception {
-        String token = registerAndGetToken("note.patch400@example.com");
+        Cookie token = registerAndGetToken("note.patch400@example.com");
         String noteId = createNote(token, """
                 { "title": "Titre", "content": "x" }
                 """);
@@ -367,8 +372,8 @@ class NoteControllerTest {
 
     @Test
     void update_returns404_forAnotherUsersNote() throws Exception {
-        String camille = registerAndGetToken("note.patch.camille@example.com");
-        String sam = registerAndGetToken("note.patch.sam@example.com");
+        Cookie camille = registerAndGetToken("note.patch.camille@example.com");
+        Cookie sam = registerAndGetToken("note.patch.sam@example.com");
         String samNote = createNote(sam, """
                 { "title": "Note de Sam", "content": "x" }
                 """);
@@ -379,7 +384,7 @@ class NoteControllerTest {
                 .andExpect(status().isNotFound());
 
         // La note de Sam n'a pas bougé
-        mockMvc.perform(get("/notes/" + samNote).header("Authorization", "Bearer " + sam))
+        mockMvc.perform(get("/notes/" + samNote).cookie(sam))
                 .andExpect(jsonPath("$.title").value("Note de Sam"));
     }
 
@@ -387,31 +392,31 @@ class NoteControllerTest {
 
     @Test
     void delete_returns204_thenNoteIsGone() throws Exception {
-        String token = registerAndGetToken("note.delete@example.com");
+        Cookie token = registerAndGetToken("note.delete@example.com");
         String noteId = createNote(token, """
                 { "title": "À supprimer", "content": "x" }
                 """);
 
-        mockMvc.perform(delete("/notes/" + noteId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/notes/" + noteId).with(xsrf()).cookie(token))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/notes/" + noteId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/notes/" + noteId).cookie(token))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void delete_returns404_forAnotherUsersNote() throws Exception {
-        String camille = registerAndGetToken("note.delete.camille@example.com");
-        String sam = registerAndGetToken("note.delete.sam@example.com");
+        Cookie camille = registerAndGetToken("note.delete.camille@example.com");
+        Cookie sam = registerAndGetToken("note.delete.sam@example.com");
         String samNote = createNote(sam, """
                 { "title": "Note de Sam", "content": "x" }
                 """);
 
-        mockMvc.perform(delete("/notes/" + samNote).header("Authorization", "Bearer " + camille))
+        mockMvc.perform(delete("/notes/" + samNote).with(xsrf()).cookie(camille))
                 .andExpect(status().isNotFound());
 
         // Toujours là pour Sam
-        mockMvc.perform(get("/notes/" + samNote).header("Authorization", "Bearer " + sam))
+        mockMvc.perform(get("/notes/" + samNote).cookie(sam))
                 .andExpect(status().isOk());
     }
 }

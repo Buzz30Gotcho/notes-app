@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../api.config';
+import { AuthService } from '../auth.service';
 import { Profile } from './profile';
 
 describe('Profile', () => {
@@ -11,8 +12,6 @@ describe('Profile', () => {
   let navigate: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
-    localStorage.setItem('accessToken', 'token-123');
-
     await TestBed.configureTestingModule({
       imports: [Profile],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -24,7 +23,6 @@ describe('Profile', () => {
 
   afterEach(() => {
     httpMock.verify();
-    localStorage.clear();
   });
 
   it('should load and show the current user', () => {
@@ -61,7 +59,7 @@ describe('Profile', () => {
       .expectOne(`${API_BASE_URL}/users/me`)
       .flush({ message: 'Authentification requise' }, { status: 401, statusText: 'Unauthorized' });
 
-    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(TestBed.inject(AuthService).isLoggedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/login');
   });
 
@@ -74,8 +72,9 @@ describe('Profile', () => {
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('button').click();
+    httpMock.expectOne(`${API_BASE_URL}/auth/logout`).flush(null, { status: 204, statusText: 'No Content' });
 
-    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(TestBed.inject(AuthService).isLoggedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/login');
   });
 });

@@ -1,18 +1,18 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { App } from './app';
+import { AuthService } from './auth/auth.service';
 
 describe('App', () => {
   beforeEach(async () => {
-    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
-
-  afterEach(() => localStorage.clear());
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
@@ -27,7 +27,7 @@ describe('App', () => {
   });
 
   it('should show the navigation when logged in', () => {
-    localStorage.setItem('accessToken', 'token-123');
+    TestBed.inject(AuthService).currentUser.set({ id: '1', displayName: null, email: 'camille@example.com' });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 

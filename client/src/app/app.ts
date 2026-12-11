@@ -17,12 +17,9 @@ export class App {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected isLoggedIn(): boolean {
-    return this.authService.isLoggedIn();
-  }
+  protected readonly isLoggedIn = this.authService.isLoggedIn;
 
   protected logout(): void {
-    this.authService.logout();
-    this.router.navigateByUrl('/login');
+    this.authService.logout().subscribe(() => this.router.navigateByUrl('/login'));
   }
 }

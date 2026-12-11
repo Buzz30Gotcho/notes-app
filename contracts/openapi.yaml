@@ -27,7 +27,15 @@ paths:
               $ref: '#/components/schemas/RegisterRequest'
       responses:
         '201':
-          description: Compte créé
+          description: Compte créé (l'utilisateur est connecté directement)
+          headers:
+            Set-Cookie:
+              description: >-
+                Cookie `access_token` contenant le JWT
+                (HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600).
+              schema:
+                type: string
+                example: access_token=eyJhbGciOi...; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax
           content:
             application/json:
               schema:
@@ -58,6 +66,14 @@ paths:
       responses:
         '200':
           description: Connexion réussie
+          headers:
+            Set-Cookie:
+              description: >-
+                Cookie `access_token` contenant le JWT
+                (HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600).
+              schema:
+                type: string
+                example: access_token=eyJhbGciOi...; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax
           content:
             application/json:
               schema:
@@ -74,13 +90,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /auth/logout:
+    post:
+      tags: [Authentification]
+      summary: Se déconnecter
+      description: Supprime le cookie `access_token` (Max-Age=0).
+      operationId: logout
+      security:
+        - csrfToken: []
+      responses:
+        '204':
+          description: Déconnecté, cookie supprimé
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: access_token=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax
+        '403':
+          $ref: '#/components/responses/CsrfError'
   /users/me:
     get:
       tags: [Authentification]
       summary: Récupérer le profil connecté
       operationId: getCurrentUser
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         '200':
           description: Profil de l'utilisateur connecté
@@ -89,7 +123,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
@@ -100,7 +134,7 @@ paths:
       summary: Lister les catégories de l'utilisateur
       operationId: listCategories
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         '200':
           description: Liste des catégories
@@ -111,7 +145,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Category'
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
@@ -121,7 +155,8 @@ paths:
       summary: Créer une catégorie personnalisée
       operationId: createCategory
       security:
-        - bearerAuth: []
+        - cookieAuth: []
+          csrfToken: []
       requestBody:
         required: true
         content:
@@ -142,18 +177,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/CsrfError'
   /notes:
     get:
       tags: [Notes]
       summary: Lister et filtrer les notes
       operationId: listNotes
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       parameters:
         - name: status
           in: query
@@ -197,7 +234,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
@@ -207,7 +244,8 @@ paths:
       summary: Créer une note
       operationId: createNote
       security:
-        - bearerAuth: []
+        - cookieAuth: []
+          csrfToken: []
       requestBody:
         required: true
         content:
@@ -228,11 +266,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/CsrfError'
         '404':
           description: Catégorie introuvable
           content:
@@ -253,7 +293,7 @@ paths:
       summary: Consulter une note
       operationId: getNote
       security:
-        - bearerAuth: []
+        - cookieAuth: []
       responses:
         '200':
           description: Note demandée
@@ -262,7 +302,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Note'
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
@@ -278,7 +318,8 @@ paths:
       summary: Modifier une note, notamment son statut, sa date ou sa catégorie
       operationId: updateNote
       security:
-        - bearerAuth: []
+        - cookieAuth: []
+          csrfToken: []
       requestBody:
         required: true
         content:
@@ -299,11 +340,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/CsrfError'
         '404':
           description: Note ou catégorie introuvable
           content:
@@ -315,16 +358,19 @@ paths:
       summary: Supprimer une note
       operationId: deleteNote
       security:
-        - bearerAuth: []
+        - cookieAuth: []
+          csrfToken: []
       responses:
         '204':
           description: Note supprimée
         '401':
-          description: Jeton manquant, invalide ou expiré
+          description: Cookie access_token manquant, invalide ou expiré
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/CsrfError'
         '404':
           description: Note introuvable
           content:
@@ -333,10 +379,28 @@ paths:
                 $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: >-
+        JWT posé par /auth/register et /auth/login dans un cookie HttpOnly.
+        Le navigateur l'envoie automatiquement (requêtes avec credentials).
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: >-
+        Protection CSRF (double submit cookie) : recopier la valeur du cookie
+        `XSRF-TOKEN` (posé par l'API, lisible en JS) dans ce header pour toute
+        requête POST, PATCH ou DELETE.
+  responses:
+    CsrfError:
+      description: Jeton CSRF manquant ou invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
     RegisterRequest:
       type: object
@@ -376,17 +440,10 @@ components:
           example: motdepasse123
     AuthResponse:
       type: object
+      description: Le JWT n'est pas dans le corps, il est envoyé dans le cookie `access_token`.
       required:
-        - accessToken
-        - tokenType
         - user
       properties:
-        accessToken:
-          type: string
-          description: Jeton à envoyer dans l'en-tête Authorization.
-        tokenType:
-          type: string
-          example: Bearer
         user:
           $ref: '#/components/schemas/User'
     User:

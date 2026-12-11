@@ -21,11 +21,16 @@ export interface UserResponse {
   email: string;
 }
 
+/** Le JWT n'est pas dans le corps : l'API le pose dans le cookie HttpOnly access_token. */
 export interface AuthResponse {
-  accessToken: string;
-  tokenType: string;
   user: UserResponse;
 }
+
+/**
+ * Statut 0 = aucune réponse du serveur (API éteinte, mauvaise URL, CORS…).
+ * Message commun aux formulaires.
+ */
+export const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Vérifiez que l\'API est démarrée puis réessayez.';
 
 /** Schéma Error du contrat. */
 export interface ApiError {

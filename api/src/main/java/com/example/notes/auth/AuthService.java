@@ -5,7 +5,6 @@ import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.example.notes.auth.dto.AuthResponse;
 import com.example.notes.auth.dto.RegisterRequest;
 import com.example.notes.auth.dto.UserResponse;
 import com.example.notes.auth.dto.LoginRequest;
@@ -23,7 +22,8 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    public AuthResponse register(RegisterRequest request) {
+    /** Crée le compte et renvoie le JWT (pour le cookie) avec l'utilisateur. */
+    public AuthResult register(RegisterRequest request) {
         String email = request.email().toLowerCase();
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyUsedException();
@@ -34,9 +34,7 @@ public class AuthService {
                 email,
                 passwordEncoder.encode(request.password()));
         userRepository.save(user);
-        String token = jwtService.generateToken(user);
-        return new AuthResponse(token, "Bearer",
-                new UserResponse(user.getId(), user.getDisplayName(), user.getEmail()));
+        return new AuthResult(jwtService.generateToken(user), toUserResponse(user));
     }
 
     /** Nom affiché facultatif : espaces retirés, et null si vide. */
@@ -47,22 +45,26 @@ public class AuthService {
         return displayName.trim();
     }
 
-    public AuthResponse login(LoginRequest request) {
+    /**
+     * Vérifie les identifiants et renvoie le JWT (pour le cookie) avec
+     * l'utilisateur.
+     */
+    public AuthResult login(LoginRequest request) {
         String email = request.email().toLowerCase();
         User user = userRepository.findByEmail(email).orElseThrow(() -> new InvalidCredentialsException());
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
-        String token = jwtService.generateToken(user);
-
-        return new AuthResponse(token, "Bearer",
-                new UserResponse(user.getId(), user.getDisplayName(), user.getEmail()));
-
+        return new AuthResult(jwtService.generateToken(user), toUserResponse(user));
     }
 
     public UserResponse getCurrentUser(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidCredentialsException());
+        return toUserResponse(user);
+    }
+
+    private UserResponse toUserResponse(User user) {
         return new UserResponse(user.getId(), user.getDisplayName(), user.getEmail());
     }
 }

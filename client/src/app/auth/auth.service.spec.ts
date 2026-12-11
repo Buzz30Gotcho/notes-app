@@ -46,17 +46,59 @@ describe('AuthService', () => {
         req.flush({ id: '1', displayName: 'Camille', email: 'camille@example.com' });
     });
 
-    it('should save, read and remove the token', () => {
-        localStorage.clear();
+    it('should remember the user after login (the JWT stays in the HttpOnly cookie)', () => {
         expect(service.isLoggedIn()).toBe(false);
 
-        service.saveToken('token-123');
-        expect(service.getToken()).toBe('token-123');
+        service.login({ email: 'camille@example.com', password: 'motdepasse123' }).subscribe();
+        httpMock
+            .expectOne(`${API_BASE_URL}/auth/login`)
+            .flush({ user: { id: '1', displayName: 'Camille', email: 'camille@example.com' } });
+
         expect(service.isLoggedIn()).toBe(true);
+        expect(service.currentUser()?.email).toBe('camille@example.com');
+    });
 
-        service.logout();
-        expect(service.getToken()).toBeNull();
+    it('should POST /auth/logout and forget the user', () => {
+        service.currentUser.set({ id: '1', displayName: null, email: 'camille@example.com' });
+
+        service.logout().subscribe();
+        const req = httpMock.expectOne(`${API_BASE_URL}/auth/logout`);
+        expect(req.request.method).toBe('POST');
+        req.flush(null, { status: 204, statusText: 'No Content' });
+
         expect(service.isLoggedIn()).toBe(false);
+    });
+
+    it('should forget the user even if /auth/logout fails', () => {
+        service.currentUser.set({ id: '1', displayName: null, email: 'camille@example.com' });
+
+        service.logout().subscribe();
+        httpMock.expectOne(`${API_BASE_URL}/auth/logout`).flush(null, { status: 403, statusText: 'Forbidden' });
+
+        expect(service.isLoggedIn()).toBe(false);
+    });
+
+    it('checkSession should ask /users/me when the user is unknown (page reload)', () => {
+        let result: boolean | undefined;
+        service.checkSession().subscribe((r) => (result = r));
+
+        httpMock
+            .expectOne(`${API_BASE_URL}/users/me`)
+            .flush({ id: '1', displayName: null, email: 'camille@example.com' });
+
+        expect(result).toBe(true);
+        expect(service.isLoggedIn()).toBe(true);
+    });
+
+    it('checkSession should return false when /users/me answers 401', () => {
+        let result: boolean | undefined;
+        service.checkSession().subscribe((r) => (result = r));
+
+        httpMock
+            .expectOne(`${API_BASE_URL}/users/me`)
+            .flush({ message: 'Authentification requise' }, { status: 401, statusText: 'Unauthorized' });
+
+        expect(result).toBe(false);
     });
 
 });
