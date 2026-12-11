@@ -1,0 +1,40 @@
+name: CI Contrat
+
+# Vérifie que le contrat OpenAPI est valide (syntaxe, références, sécurité déclarée…).
+# Une erreur dans openapi.yaml casserait le back, le front et la documentation.
+on:
+  pull_request:
+    paths:
+      - 'contracts/**'
+      - 'redocly.yaml'
+      - '.github/workflows/ci-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/**'
+      - 'redocly.yaml'
+      - '.github/workflows/ci-contract.yml'
+
+# La CI ne fait que lire le dépôt : aucun droit d'écriture.
+permissions:
+  contents: read
+
+# Sur une PR, un nouveau push annule la vérification précédente devenue inutile.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint-contract:
+    name: Validation du contrat OpenAPI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Lint openapi.yaml
+        run: npx --yes @redocly/cli@2 lint contracts/openapi.yaml

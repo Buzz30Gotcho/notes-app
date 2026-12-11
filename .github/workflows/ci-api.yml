@@ -1,6 +1,7 @@
 name: CI API
 
-# Déclenché sur les Pull Requests qui touchent le back ou le partagé.
+# Déclenché sur les Pull Requests qui touchent le back, le contrat ou le partagé,
+# et après chaque merge sur main (pour vérifier que main reste verte).
 on:
   pull_request:
     paths:
@@ -8,6 +9,23 @@ on:
       - 'shared/**'
       - 'contracts/**'
       - '.github/workflows/ci-api.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'shared/**'
+      - 'contracts/**'
+      - '.github/workflows/ci-api.yml'
+
+# La CI ne fait que lire le dépôt : aucun droit d'écriture.
+permissions:
+  contents: read
+
+# Sur une PR, un nouveau push annule la CI précédente devenue inutile.
+# Sur main, on laisse toujours finir (chaque merge doit être vérifié).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:

@@ -1,0 +1,13 @@
+# Configuration de Redocly CLI : vérification du contrat contracts/openapi.yaml.
+# Lancer en local :  npx @redocly/cli@2 lint contracts/openapi.yaml
+# Les règles "recommended" signalent les erreurs (contrat invalide, route sans sécurité
+# déclarée, paramètre manquant…) et les avertissements de style (n'arrêtent pas la CI).
+extends:
+  - recommended
+
+rules:
+  # Projet de bootcamp : pas de licence à déclarer.
+  info-license: off
+  # En développement, le seul serveur est localhost. À réactiver au déploiement,
+  # quand l'URL de production sera ajoutée dans "servers".
+  no-server-example.com: off
