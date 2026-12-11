@@ -29,10 +29,12 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 | Fonctionnalité | Back | Front |
 | --- | --- | --- |
 | Inscription (nom affiché facultatif, e-mail, mot de passe) | ✅ | ✅ |
-| Connexion avec jeton JWT | ✅ | ✅ |
+| Connexion (JWT dans un cookie `HttpOnly`), connexion directe après inscription | ✅ | ✅ |
 | Profil de l'utilisateur connecté et déconnexion | ✅ | ✅ |
-| Catégories (liste, création avec couleur) | ⏳ | ✅ |
-| Notes (création, liste filtrée, consultation, modification, suppression) | ⏳ | ⏳ |
+| Catégories (liste, création avec couleur) | ✅ | ✅ |
+| Notes : création, liste, filtres (statut, catégorie, dates), suppression | ✅ | ✅ |
+| Notes : marquer comme terminée | ✅ | ✅ |
+| Notes : consultation détaillée et modification complète | ✅ | ⏳ |
 
 ✅ fait · ⏳ à venir
 
@@ -56,13 +58,16 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 notes-app/
 ├── api/                  # Back : API REST Spring Boot
 │   └── src/main/java/com/example/notes/
-│       ├── auth/         # Inscription, connexion, JWT, utilisateur (entité, repository, service, contrôleurs)
+│       ├── auth/         # Inscription, connexion, déconnexion, JWT + cookie, utilisateur
+│       ├── category/     # Catégories de l'utilisateur
+│       ├── note/         # Notes (CRUD, filtres, statut)
 │       ├── common/       # Gestion globale des erreurs -> réponses { "message": ... }
-│       └── config/       # Sécurité (Spring Security, CSP), CORS, beans partagés
+│       └── config/       # Sécurité (Spring Security, CSRF, CSP), CORS
 ├── client/               # Front : application Angular
 │   └── src/app/
 │       ├── auth/         # Pages login / register / profile, service, interceptor, guard
-│       └── categories/   # Liste et création des catégories
+│       ├── categories/   # Liste et création des catégories
+│       └── notes/        # Liste, création, filtres et suppression des notes
 ├── contracts/
 │   └── openapi.yaml      # Contrat de l'API : source de vérité pour le back ET le front
 ├── docker-compose.yml    # Base PostgreSQL
@@ -81,13 +86,15 @@ Le fichier [`contracts/openapi.yaml`](contracts/openapi.yaml) décrit chaque rou
 ```text
 Angular                                   API Spring Boot
 ──────────────────────────────            ─────────────────────────────────────────────
-Composant (ex. Profile)
-  → AuthService.me()
-  → authInterceptor                 ──►   JwtAuthenticationFilter
-     ajoute "Authorization: Bearer …"       vérifie la signature et l'expiration du JWT
-                                            → Spring Security : route publique ou protégée ?
-                                            → UserController → AuthService → UserRepository
-  ◄── 200 { id, displayName, email }  ◄──   (ou 401 { "message": ... } si jeton absent/invalide)
+Composant (ex. NoteList)
+  → NotesService.create()
+  → authInterceptor                 ──►   CsrfFilter
+     withCredentials: true                  POST : header X-XSRF-TOKEN = cookie XSRF-TOKEN ? (sinon 403)
+     (le navigateur joint les cookies     JwtAuthenticationFilter
+      access_token et XSRF-TOKEN)           lit le cookie access_token, vérifie signature et expiration
+     + header X-XSRF-TOKEN                → Spring Security : route publique ou protégée ? (sinon 401)
+                                          → NoteController → NoteService → NoteRepository
+  ◄── 201 { id, title, … }            ◄──
 ```
 
 ---
@@ -137,7 +144,9 @@ npm install
 npm start
 ```
 
-L'application est disponible sur **<http://localhost:4200>**. Pages disponibles : `/register`, `/login`, `/profile` (protégée), `/categories`.
+L'application est disponible sur **<http://localhost:4200>**. Pages : `/register`, `/login`, et les pages protégées `/notes` (accueil), `/categories`, `/profile`.
+
+> L'ordre compte : **base → API → client**. Sans base, l'API ne démarre pas ; sans API, le client affiche « Impossible de joindre le serveur ».
 
 ### Arrêter
 
@@ -154,6 +163,7 @@ docker compose stop      # arrête la base (les données sont conservées dans l
 | `DB_USERNAME` | Utilisateur PostgreSQL (utilisé par Docker Compose **et** par l'API) | `notes` |
 | `DB_PASSWORD` | Mot de passe PostgreSQL | `notes` |
 | `JWT_SECRET` | Clé secrète de signature des jetons JWT (≥ 32 caractères) | aucune valeur utilisable : à définir |
+| `AUTH_COOKIE_SECURE` | Attribut `Secure` du cookie JWT (envoyé uniquement en HTTPS). À ne passer à `false` que pour un test en HTTP hors `localhost` | `true` |
 
 Fonctionnement :
 
@@ -176,9 +186,11 @@ Les tests d'intégration démarrent l'application complète avec **MockMvc** et 
 
 | Fichier | Ce qui est testé |
 | --- | --- |
-| `AuthControllerTest` | `POST /auth/register` (201, 400, 409) et `POST /auth/login` (200, 400, 401) |
-| `UserControllerTest` | `GET /users/me` : 200 avec un jeton valide, 401 sans jeton, avec un jeton invalide ou falsifié |
-| `SecurityHeadersTest` | En-têtes de sécurité (CSP, `X-Frame-Options`, `X-Content-Type-Options`) et CORS |
+| `AuthControllerTest` | `POST /auth/register` (201, 400, 409), `POST /auth/login` (200, 400, 401), `POST /auth/logout` ; attributs du cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), aucun jeton dans le JSON ; CSRF : 403 sans jeton ou avec un mauvais jeton, 201 avec le bon |
+| `UserControllerTest` | `GET /users/me` : 200 avec un cookie valide, 401 sans cookie, avec un jeton invalide ou falsifié |
+| `CategoryControllerTest` | `GET` / `POST /categories` : création, validation, isolation entre utilisateurs |
+| `NoteControllerTest` | CRUD `/notes`, filtres, statut par défaut, 404 sur la note d'un autre utilisateur |
+| `SecurityHeadersTest` | En-têtes de sécurité (CSP, `X-Frame-Options`, `X-Content-Type-Options`) et CORS (dont `Allow-Credentials`) |
 
 ### Tests du client
 
@@ -200,31 +212,39 @@ URL de base : `http://localhost:8087/api`. Toutes les erreurs suivent le format 
 
 | Méthode | Route | Description | Auth | État |
 | --- | --- | --- | --- | --- |
-| `POST` | `/auth/register` | Créer un compte | — | ✅ |
-| `POST` | `/auth/login` | Se connecter | — | ✅ |
-| `GET` | `/users/me` | Profil de l'utilisateur connecté | JWT | ✅ |
-| `GET` | `/categories` | Lister ses catégories | JWT | ⏳ |
-| `POST` | `/categories` | Créer une catégorie | JWT | ⏳ |
-| `GET` | `/notes` | Lister et filtrer ses notes | JWT | ⏳ |
-| `POST` | `/notes` | Créer une note | JWT | ⏳ |
-| `GET` | `/notes/{noteId}` | Consulter une note | JWT | ⏳ |
-| `PATCH` | `/notes/{noteId}` | Modifier une note (statut, date, catégorie…) | JWT | ⏳ |
-| `DELETE` | `/notes/{noteId}` | Supprimer une note | JWT | ⏳ |
+| `POST` | `/auth/register` | Créer un compte (pose le cookie : connecté directement) | — | ✅ |
+| `POST` | `/auth/login` | Se connecter (pose le cookie `access_token`) | — | ✅ |
+| `POST` | `/auth/logout` | Se déconnecter (supprime le cookie) | CSRF | ✅ |
+| `GET` | `/users/me` | Profil de l'utilisateur connecté | Cookie | ✅ |
+| `GET` | `/categories` | Lister ses catégories | Cookie | ✅ |
+| `POST` | `/categories` | Créer une catégorie | Cookie + CSRF | ✅ |
+| `GET` | `/notes` | Lister et filtrer ses notes | Cookie | ✅ |
+| `POST` | `/notes` | Créer une note | Cookie + CSRF | ✅ |
+| `GET` | `/notes/{noteId}` | Consulter une note | Cookie | ✅ |
+| `PATCH` | `/notes/{noteId}` | Modifier une note (statut, date, catégorie…) | Cookie + CSRF | ✅ |
+| `DELETE` | `/notes/{noteId}` | Supprimer une note | Cookie + CSRF | ✅ |
+
+**Cookie** : le cookie `access_token` (JWT) est envoyé automatiquement par le navigateur. **CSRF** : le header `X-XSRF-TOKEN` doit contenir la valeur du cookie `XSRF-TOKEN`, sinon **403**.
 
 Le détail des données et des codes de réponse est dans [`contracts/openapi.yaml`](contracts/openapi.yaml).
 
 ### Exemple
 
 ```bash
-# Connexion : récupère un jeton
-curl -X POST http://localhost:8087/api/auth/login \
+# Connexion : les cookies (access_token + XSRF-TOKEN) sont enregistrés dans cookies.txt
+curl -c cookies.txt -X POST http://localhost:8087/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"camille@example.com","password":"motdepasse123"}'
+# Réponse : { "user": { ... } } (le JWT n'est PAS dans le JSON, il est dans le cookie)
 
-# Réponse : { "accessToken": "eyJ...", "tokenType": "Bearer", "user": { ... } }
+# Lecture : il suffit de renvoyer les cookies
+curl -b cookies.txt http://localhost:8087/api/users/me
 
-# Profil : le jeton est envoyé dans l'en-tête Authorization
-curl http://localhost:8087/api/users/me -H "Authorization: Bearer eyJ..."
+# Écriture : il faut AUSSI recopier le jeton CSRF dans le header
+XSRF=$(awk '$6=="XSRF-TOKEN"{print $7}' cookies.txt)
+curl -b cookies.txt -X POST http://localhost:8087/api/categories \
+  -H "Content-Type: application/json" -H "X-XSRF-TOKEN: $XSRF" \
+  -d '{"name":"Sport","color":"#22C55E"}'
 ```
 
 ---
@@ -234,17 +254,20 @@ curl http://localhost:8087/api/users/me -H "Authorization: Bearer eyJ..."
 | Sujet | Mise en œuvre |
 | --- | --- |
 | **Mots de passe** | Jamais stockés en clair : hachés avec **BCrypt**. |
-| **Authentification** | Jeton **JWT** signé (HMAC-SHA) avec `JWT_SECRET`, valable 60 minutes. Le client l'envoie dans l'en-tête `Authorization: Bearer …`. |
-| **Contrôle d'accès** | Spring Security : seules `/auth/**` et `/hello` sont publiques. Un filtre (`JwtAuthenticationFilter`) vérifie le jeton à chaque requête ; sinon **401** au format du contrat. API **sans session** (stateless). |
-| **Messages d'erreur** | Même réponse 401 pour un e-mail inconnu et un mauvais mot de passe : on ne révèle pas quels e-mails ont un compte. |
-| **CORS / SOP** | Le navigateur bloque par défaut les appels entre origines différentes (Same-Origin Policy). L'API n'autorise que l'origine du front (`http://localhost:4200`) ; les autres origines sont refusées (testé). |
-| **CSRF** | Protection désactivée **volontairement** : le jeton passe dans un en-tête que le navigateur n'ajoute jamais tout seul (contrairement à un cookie), donc une attaque CSRF ne peut pas l'utiliser. |
-| **XSS** | 1) Angular échappe tout texte affiché avec `{{ }}`. 2) La **CSP** du client (`script-src 'self'`) bloque tout script inline ou externe, même injecté (vérifié dans un navigateur). 3) L'interceptor n'envoie le jeton **qu'à notre API**, jamais à un autre domaine. |
+| **Authentification** | Jeton **JWT** signé (HMAC-SHA) avec `JWT_SECRET`, valable 60 minutes, transporté dans un **cookie** `access_token` : `HttpOnly` (illisible en JavaScript), `Secure` (HTTPS uniquement, `localhost` toléré), `SameSite=Lax`, `Max-Age` = durée du JWT. Il n'apparaît jamais dans le JSON ni dans le `localStorage`. |
+| **Contrôle d'accès** | Spring Security : seules `/auth/**` et `/hello` sont publiques. `JwtAuthenticationFilter` lit le cookie et vérifie le jeton à chaque requête ; sinon **401** au format du contrat. API **sans session** (stateless). Chaque utilisateur n'accède qu'à ses propres catégories et notes (404 sinon). |
+| **Déconnexion** | `POST /auth/logout` : l'API demande au navigateur de supprimer le cookie (`Max-Age=0`), le JavaScript ne pouvant pas effacer un cookie `HttpOnly`. |
+| **CSRF** | Le navigateur joint les cookies automatiquement, même aux requêtes déclenchées par un autre site. Protection par **double submit cookie** : l'API pose un cookie `XSRF-TOKEN` lisible en JS, le front le recopie dans le header `X-XSRF-TOKEN` pour chaque `POST`/`PATCH`/`DELETE`. Un autre site ne peut pas lire ce cookie (SOP), donc pas fabriquer le header : **403**. `SameSite=Lax` ajoute une deuxième barrière. Seules l'inscription et la connexion en sont exemptées (pas encore de session à détourner). |
+| **XSS** | 1) Le JWT est en `HttpOnly` : un script injecté ne peut pas le voler. 2) Angular échappe tout texte affiché avec `{{ }}`. 3) La **CSP** du client (`script-src 'self'`) bloque tout script inline ou externe. 4) L'interceptor n'envoie cookies et jeton CSRF **qu'à notre API** (`withCredentials` uniquement pour `API_BASE_URL`). |
+| **CORS / SOP** | L'API n'autorise que l'origine du front (`http://localhost:4200`), avec `Access-Control-Allow-Credentials: true` pour les cookies ; les autres origines sont refusées (testé). |
 | **CSP** | API : `default-src 'none'; frame-ancestors 'none'` (elle ne renvoie que du JSON). Client : balise `<meta>` dans `index.html` qui limite scripts, styles, images et requêtes aux sources autorisées. |
+| **Messages d'erreur** | Même réponse 401 pour un e-mail inconnu et un mauvais mot de passe : on ne révèle pas quels e-mails ont un compte. |
 | **Secrets** | Dans `.env`, ignoré par Git. Jamais dans le code ni dans `application.properties`. |
-| **Côté front** | Le `authGuard` redirige vers `/login` si l'utilisateur n'est pas connecté. C'est un confort d'interface : la vraie protection des données reste le back. |
+| **Côté front** | Le `authGuard` redirige vers `/login` si aucune session n'est active (vérifiée via `GET /users/me` après un rechargement, le cookie étant illisible en JS). C'est un confort d'interface : la vraie protection des données reste le back. |
 
-> Choix assumé : le jeton est stocké dans le `localStorage`. C'est simple et compatible avec une API séparée du front, mais lisible par du JavaScript : d'où l'importance des protections XSS ci-dessus. L'alternative (cookie `HttpOnly`) protège du vol par XSS mais impose une protection CSRF.
+> **Pourquoi un cookie plutôt que le `localStorage` ?** Un jeton dans le `localStorage` est lisible par n'importe quel script : une faille XSS suffit à le voler et à l'utiliser depuis une autre machine. Le cookie `HttpOnly` supprime ce risque, au prix d'une protection CSRF, mise en place ci-dessus.
+>
+> **En production**, le front et l'API doivent être sur le **même site** (idéalement la même origine derrière un reverse proxy) et servis en **HTTPS**, sinon les cookies `Secure` / `SameSite=Lax` ne sont pas envoyés.
 
 ---
 
@@ -270,9 +293,11 @@ GitHub Actions lance les vérifications sur chaque **Pull Request**, uniquement 
 ## Feuille de route
 
 - [x] Inscription, connexion, JWT, profil (back + front)
-- [x] Sécurité : Spring Security, CORS, CSP, justification CSRF / XSS
+- [x] Sécurité : Spring Security, CORS, CSP, JWT en cookie `HttpOnly`, protection CSRF, XSS
 - [x] Tests d'intégration back et front, CI GitHub Actions
-- [ ] Catégories et notes côté API, notes côté front
+- [x] Catégories et notes côté API et côté front
+- [ ] Notes côté front : page de détail et modification complète
+- [ ] Amélioration de l'interface
 - [ ] Tests end-to-end
 - [ ] Qualité de code : lint, formatage, couverture de tests
 - [ ] Documentation de l'API en ligne (Swagger UI)
