@@ -30,6 +30,9 @@ public class SecurityConfig {
                 // Qui a le droit d'accéder à quoi
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**", "/hello").permitAll() // public
+                        // Page d'erreur interne de Spring : sans ça, une erreur 500 serait
+                        // masquée en 401 (la redirection vers /error serait bloquée).
+                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()) // tout le reste : token obligatoire
                 // Pas de token ou token invalide sur une route protégée -> 401 + JSON (contrat)
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
