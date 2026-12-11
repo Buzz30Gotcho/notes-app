@@ -1,30 +1,31 @@
 :host {
-    display: block;
-    font-family: Arial, sans-serif;
-    color: #222;
+  display: block;
+  font-family: Arial, sans-serif;
+  color: #222;
 }
 
-main {
-    max-width: 700px;
-    margin: 3rem auto;
-    padding: 0 1rem;
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.notes {
-    display: grid;
-    gap: 1rem;
+.nav a {
+  color: #374151;
+  text-decoration: none;
 }
 
-.note {
-    padding: 1rem;
-    border: 1px solid #ddd;
-    border-radius: 8px;
+.nav a.active {
+  color: #4f46e5;
+  font-weight: 600;
 }
 
-.note h2 {
-    margin-top: 0;
-}
-
-.note span {
-    color: #555;
+.nav button {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
 }

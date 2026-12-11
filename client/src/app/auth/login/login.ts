@@ -8,7 +8,7 @@ import { AuthService } from '../auth.service';
 
 /**
  * Formulaire de connexion. Appelle POST /auth/login, garde le token reçu
- * puis redirige vers le profil. Affiche les erreurs (400 données invalides, 401 identifiants invalides).
+ * puis redirige vers les notes. Affiche les erreurs (400 données invalides, 401 identifiants invalides).
  */
 @Component({
   selector: 'app-login',
@@ -43,7 +43,7 @@ export class Login {
         this.loading.set(false);
         // On garde le token : il sera envoyé avec les prochaines requêtes.
         this.authService.saveToken(response.accessToken);
-        this.router.navigateByUrl('/profile');
+        this.router.navigateByUrl('/notes');
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
