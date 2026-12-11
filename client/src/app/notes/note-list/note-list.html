@@ -115,7 +115,10 @@
               }
               @if (categoryOf(note); as category) {
                 <span class="category">
-                  <span class="swatch" [style.background-color]="category.color ?? defaultColor"></span>
+                  <span
+                    class="swatch"
+                    [style.background-color]="category.color ?? defaultColor"
+                  ></span>
                   {{ category.name }}
                 </span>
               }

@@ -64,7 +64,10 @@ describe('authInterceptor', () => {
     http.delete(`${API_BASE_URL}/notes/1`).subscribe();
 
     const requests = httpMock.match(`${API_BASE_URL}/notes/1`);
-    expect(requests.map((r) => r.request.headers.get(XSRF_HEADER))).toEqual(['jeton-123', 'jeton-123']);
+    expect(requests.map((r) => r.request.headers.get(XSRF_HEADER))).toEqual([
+      'jeton-123',
+      'jeton-123',
+    ]);
     requests.forEach((r) => r.flush({}));
   });
 
@@ -93,7 +96,11 @@ describe('authInterceptor', () => {
     const authService = TestBed.inject(AuthService);
     authService.currentUser.set({ id: '1', displayName: null, email: 'camille@example.com' });
 
-    http.get(`${API_BASE_URL}/notes`).subscribe({ error: () => {} });
+    http.get(`${API_BASE_URL}/notes`).subscribe({
+      error: () => {
+        /* erreur attendue, vérifiée plus bas */
+      },
+    });
     httpMock
       .expectOne(`${API_BASE_URL}/notes`)
       .flush({ message: 'Authentification requise' }, { status: 401, statusText: 'Unauthorized' });
@@ -103,7 +110,11 @@ describe('authInterceptor', () => {
   });
 
   it('should not redirect on a 401 from /auth/login (wrong password)', () => {
-    http.post(`${API_BASE_URL}/auth/login`, {}).subscribe({ error: () => {} });
+    http.post(`${API_BASE_URL}/auth/login`, {}).subscribe({
+      error: () => {
+        /* erreur attendue, vérifiée plus bas */
+      },
+    });
     httpMock
       .expectOne(`${API_BASE_URL}/auth/login`)
       .flush({ message: 'Identifiants invalides' }, { status: 401, statusText: 'Unauthorized' });

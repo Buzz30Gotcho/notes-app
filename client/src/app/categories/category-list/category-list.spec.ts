@@ -68,7 +68,10 @@ describe('CategoryList (US03 - Catégoriser mes notes)', () => {
     const req = httpMock.expectOne(`${API_BASE_URL}/categories`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ name: 'Lecture', color: '#22C55E' });
-    req.flush({ id: '3', name: 'Lecture', color: '#22C55E' }, { status: 201, statusText: 'Created' });
+    req.flush(
+      { id: '3', name: 'Lecture', color: '#22C55E' },
+      { status: 201, statusText: 'Created' },
+    );
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Lecture');

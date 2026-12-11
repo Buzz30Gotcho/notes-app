@@ -4,8 +4,13 @@
   <form [formGroup]="form" (ngSubmit)="submit()">
     <label>
       Nom affiché (facultatif)
-      <input type="text" formControlName="displayName" autocomplete="nickname" maxlength="50"
-             placeholder="Pseudo, prénom… ou rien" />
+      <input
+        type="text"
+        formControlName="displayName"
+        autocomplete="nickname"
+        maxlength="50"
+        placeholder="Pseudo, prénom… ou rien"
+      />
     </label>
 
     <label>

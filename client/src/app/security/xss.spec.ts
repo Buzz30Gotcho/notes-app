@@ -70,7 +70,9 @@ describe('Protection XSS', () => {
           updatedAt: '2026-12-11T10:00:00Z',
         },
       ]);
-      httpMock.expectOne(`${API_BASE_URL}/categories`).flush([{ id: 'c1', name: payload, color: null }]);
+      httpMock
+        .expectOne(`${API_BASE_URL}/categories`)
+        .flush([{ id: 'c1', name: payload, color: null }]);
       fixture.detectChanges();
       await fixture.whenStable();
 
@@ -88,7 +90,9 @@ describe('Protection XSS', () => {
       const fixture = TestBed.createComponent(CategoryList);
       fixture.detectChanges();
 
-      httpMock.expectOne(`${API_BASE_URL}/categories`).flush([{ id: 'c1', name: payload, color: null }]);
+      httpMock
+        .expectOne(`${API_BASE_URL}/categories`)
+        .flush([{ id: 'c1', name: payload, color: null }]);
       fixture.detectChanges();
       await fixture.whenStable();
 
@@ -98,7 +102,7 @@ describe('Protection XSS', () => {
       expect(xssFlag()).toBeUndefined();
     });
 
-    it('affiche un nom d\'utilisateur piégé comme du texte', async () => {
+    it("affiche un nom d'utilisateur piégé comme du texte", async () => {
       const fixture = TestBed.createComponent(Profile);
       fixture.detectChanges();
 
@@ -115,14 +119,16 @@ describe('Protection XSS', () => {
     });
   });
 
-  it('n\'injecte pas de CSS piégé via la couleur d\'une catégorie', () => {
+  it("n'injecte pas de CSS piégé via la couleur d'une catégorie", () => {
     // Défense en profondeur : l'API refuse déjà ces couleurs (testé côté back).
     const fixture = TestBed.createComponent(CategoryList);
     fixture.detectChanges();
 
     httpMock
       .expectOne(`${API_BASE_URL}/categories`)
-      .flush([{ id: 'c1', name: 'Sport', color: 'red; background-image: url(javascript:alert(1))' }]);
+      .flush([
+        { id: 'c1', name: 'Sport', color: 'red; background-image: url(javascript:alert(1))' },
+      ]);
     fixture.detectChanges();
 
     const swatch: HTMLElement = fixture.nativeElement.querySelector('.swatch');

@@ -81,7 +81,9 @@ describe('NoteList', () => {
     const fixture = TestBed.createComponent(NoteList);
     fixture.detectChanges();
 
-    httpMock.expectOne(`${API_BASE_URL}/notes`).flush(null, { status: 500, statusText: 'Server Error' });
+    httpMock
+      .expectOne(`${API_BASE_URL}/notes`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
     httpMock.expectOne(`${API_BASE_URL}/categories`).flush([]);
     fixture.detectChanges();
 
@@ -119,7 +121,12 @@ describe('NoteList', () => {
     const fixture = createWith([], [{ id: 'c1', name: 'Sport' }]);
     const component = fixture.componentInstance as any; // accès au formulaire (protected)
 
-    component.form.setValue({ title: ' Footing ', content: '10 km', date: '2026-12-12', categoryId: '' });
+    component.form.setValue({
+      title: ' Footing ',
+      content: '10 km',
+      date: '2026-12-12',
+      categoryId: '',
+    });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/notes`);
@@ -129,7 +136,9 @@ describe('NoteList', () => {
     req.flush(makeNote());
 
     // La liste est rechargée
-    httpMock.expectOne((r) => r.method === 'GET' && r.url === `${API_BASE_URL}/notes`).flush([makeNote()]);
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === `${API_BASE_URL}/notes`)
+      .flush([makeNote()]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Footing');
   });
@@ -187,10 +196,15 @@ describe('NoteList', () => {
 
     httpMock
       .expectOne((r) => r.url === `${API_BASE_URL}/notes`)
-      .flush({ message: 'La date de début doit précéder la date de fin.' }, { status: 400, statusText: 'Bad Request' });
+      .flush(
+        { message: 'La date de début doit précéder la date de fin.' },
+        { status: 400, statusText: 'Bad Request' },
+      );
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('La date de début doit précéder la date de fin.');
+    expect(fixture.nativeElement.textContent).toContain(
+      'La date de début doit précéder la date de fin.',
+    );
   });
 
   // ---------- Suppression ----------

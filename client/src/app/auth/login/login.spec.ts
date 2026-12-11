@@ -65,7 +65,10 @@ describe('Login', () => {
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/login`);
-    req.flush({ message: 'Adresse e-mail ou mot de passe invalide' }, { status: 401, statusText: 'Unauthorized' });
+    req.flush(
+      { message: 'Adresse e-mail ou mot de passe invalide' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
     fixture.detectChanges();
 
     expect(TestBed.inject(AuthService).isLoggedIn()).toBe(false);
