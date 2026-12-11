@@ -1,0 +1,139 @@
+<main class="notes">
+  <h1>Mes notes</h1>
+
+  <!-- Création -->
+  <form class="card create-form" [formGroup]="form" (ngSubmit)="submit()">
+    <h2>Nouvelle note</h2>
+
+    <label>
+      Titre
+      <input type="text" formControlName="title" placeholder="Séance de sport, courses…" />
+    </label>
+    @if (form.controls.title.touched && form.controls.title.invalid) {
+      <p class="field-error">Le titre est obligatoire.</p>
+    }
+
+    <label>
+      Contenu
+      <textarea formControlName="content" rows="3" placeholder="Détails (facultatif)"></textarea>
+    </label>
+
+    <div class="row">
+      <label>
+        Date (facultative)
+        <input type="date" formControlName="date" />
+      </label>
+
+      <label>
+        Catégorie (facultative)
+        <select formControlName="categoryId">
+          <option value="">Aucune</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <button type="submit" class="primary" [disabled]="saving()">
+      {{ saving() ? 'Création…' : 'Ajouter la note' }}
+    </button>
+
+    @if (formError()) {
+      <p class="error">{{ formError() }}</p>
+    }
+  </form>
+
+  <!-- Filtres : la liste se met à jour dès qu'un filtre change -->
+  <form class="filters" [formGroup]="filters" aria-label="Filtres">
+    <label>
+      Statut
+      <select formControlName="status">
+        <option value="">Tous</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ statusLabels[status] }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Catégorie
+      <select formControlName="categoryId">
+        <option value="">Toutes</option>
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Du
+      <input type="date" formControlName="from" />
+    </label>
+
+    <label>
+      Au
+      <input type="date" formControlName="to" />
+    </label>
+
+    <button type="button" class="link" (click)="resetFilters()">Réinitialiser</button>
+  </form>
+
+  @if (actionError()) {
+    <p class="error">{{ actionError() }}</p>
+  }
+
+  <!-- Liste -->
+  @if (loadError()) {
+    <p class="error">{{ loadError() }}</p>
+  } @else {
+    <ul class="note-list">
+      @for (note of notes(); track note.id) {
+        <li class="note" [class.done]="note.status === 'completed'">
+          <label class="done-toggle">
+            <input
+              type="checkbox"
+              [checked]="note.status === 'completed'"
+              (change)="toggleDone(note)"
+              [attr.aria-label]="'Marquer « ' + note.title + ' » comme faite'"
+            />
+          </label>
+
+          <div class="note-body">
+            <div class="note-header">
+              <h3 class="note-title">{{ note.title }}</h3>
+              <span class="status status-{{ note.status }}">{{ statusLabels[note.status] }}</span>
+            </div>
+
+            @if (note.content) {
+              <p class="note-content">{{ note.content }}</p>
+            }
+
+            <p class="note-meta">
+              @if (note.date) {
+                <span>📅 {{ note.date | date: 'dd/MM/yyyy' }}</span>
+              }
+              @if (categoryOf(note); as category) {
+                <span class="category">
+                  <span class="swatch" [style.background-color]="category.color ?? defaultColor"></span>
+                  {{ category.name }}
+                </span>
+              }
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="delete"
+            (click)="remove(note)"
+            [attr.aria-label]="'Supprimer « ' + note.title + ' »'"
+          >
+            🗑
+          </button>
+        </li>
+      } @empty {
+        <li class="empty">Aucune note pour le moment.</li>
+      }
+    </ul>
+  }
+</main>

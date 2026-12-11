@@ -1,1 +1,10 @@
+@if (isLoggedIn()) {
+  <nav class="nav" aria-label="Navigation principale">
+    <a routerLink="/notes" routerLinkActive="active">Notes</a>
+    <a routerLink="/categories" routerLinkActive="active">Catégories</a>
+    <a routerLink="/profile" routerLinkActive="active">Profil</a>
+    <button type="button" (click)="logout()">Se déconnecter</button>
+  </nav>
+}
+
 <router-outlet />

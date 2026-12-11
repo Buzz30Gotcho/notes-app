@@ -40,7 +40,7 @@ describe('Login', () => {
     httpMock.expectNone(`${API_BASE_URL}/auth/login`);
   });
 
-  it('should POST the form to /auth/login, save the token and go to the profile', () => {
+  it('should POST the form to /auth/login, save the token and go to the notes', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Login);
     const component = fixture.componentInstance as any;
@@ -56,7 +56,7 @@ describe('Login', () => {
     fixture.detectChanges();
 
     expect(localStorage.getItem('accessToken')).toBe('token-123');
-    expect(navigate).toHaveBeenCalledWith('/profile');
+    expect(navigate).toHaveBeenCalledWith('/notes');
   });
 
   it('should show an error message on 401 and not save a token', () => {
