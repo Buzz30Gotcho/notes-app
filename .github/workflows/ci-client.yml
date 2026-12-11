@@ -1,6 +1,7 @@
 name: CI Client
 
-# Déclenché sur les Pull Requests qui touchent le front, le contrat ou le partagé.
+# Déclenché sur les Pull Requests qui touchent le front, le contrat ou le partagé,
+# et après chaque merge sur main (pour vérifier que main reste verte).
 on:
   pull_request:
     paths:
@@ -8,6 +9,23 @@ on:
       - 'contracts/**'
       - 'shared/**'
       - '.github/workflows/ci-client.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - 'contracts/**'
+      - 'shared/**'
+      - '.github/workflows/ci-client.yml'
+
+# La CI ne fait que lire le dépôt : aucun droit d'écriture.
+permissions:
+  contents: read
+
+# Sur une PR, un nouveau push annule la CI précédente devenue inutile.
+# Sur main, on laisse toujours finir (chaque merge doit être vérifié).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Les 3 jobs tournent en parallèle et apparaissent séparément sur la Pull Request.
 jobs:
@@ -56,6 +74,33 @@ jobs:
 
       - name: Run integration tests
         run: npm run test:integration
+
+  # Qualité du code : règles ESLint (bugs probables, bonnes pratiques Angular,
+  # accessibilité des templates) et formatage Prettier.
+  quality:
+    name: Lint et formatage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Check formatting (Prettier)
+        run: npm run format:check
 
   # Vérifie que l'application compile en mode production.
   build:

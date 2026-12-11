@@ -155,7 +155,8 @@ export class NoteList implements OnInit {
 
     this.notesService.updateNote(note.id, { status }).subscribe({
       // On remplace l'ancienne note par celle renvoyée par l'API.
-      next: (updated) => this.notes.update((list) => list.map((n) => (n.id === updated.id ? updated : n))),
+      next: (updated) =>
+        this.notes.update((list) => list.map((n) => (n.id === updated.id ? updated : n))),
       error: () => this.actionError.set('Impossible de modifier la note. Réessayez.'),
     });
   }

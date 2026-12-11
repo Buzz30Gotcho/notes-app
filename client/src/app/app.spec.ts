@@ -27,7 +27,11 @@ describe('App', () => {
   });
 
   it('should show the navigation when logged in', () => {
-    TestBed.inject(AuthService).currentUser.set({ id: '1', displayName: null, email: 'camille@example.com' });
+    TestBed.inject(AuthService).currentUser.set({
+      id: '1',
+      displayName: null,
+      email: 'camille@example.com',
+    });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 

@@ -1,23 +1,25 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>NotesFront</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!--
+  <head>
+    <meta charset="utf-8" />
+    <title>NotesFront</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
     CSP (Content-Security-Policy) : liste des sources que le navigateur a le droit de charger.
     Tout le reste est bloqué, notamment un <script> injecté par une attaque XSS.
     - script-src 'self'       : uniquement nos fichiers JS (aucun script inline ni externe)
     - style-src 'unsafe-inline' : nécessaire car Angular injecte les styles des composants dans des <style>
     - connect-src             : requêtes HTTP autorisées vers notre API (+ ws: pour le rechargement auto en dev)
   -->
-  <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://localhost:8087 ws://localhost:4200; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://localhost:8087 ws://localhost:4200; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
 
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-</head>
-<body>
-  <app-root></app-root>
-</body>
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
 </html>

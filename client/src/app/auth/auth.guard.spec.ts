@@ -1,7 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../api.config';
@@ -31,7 +36,11 @@ describe('authGuard', () => {
   afterEach(() => httpMock.verify());
 
   it('should allow access when the user is already known', () => {
-    TestBed.inject(AuthService).currentUser.set({ id: '1', displayName: null, email: 'camille@example.com' });
+    TestBed.inject(AuthService).currentUser.set({
+      id: '1',
+      displayName: null,
+      email: 'camille@example.com',
+    });
 
     expect(runGuard()()).toBe(true);
   });

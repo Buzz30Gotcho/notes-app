@@ -27,7 +27,7 @@ describe('Register', () => {
 
   it('should create', () => {
     const fixture = TestBed.createComponent(Register);
-    expect(fixture.componentInstance).toBeTruthy();// verifie que le composant ne plante pas
+    expect(fixture.componentInstance).toBeTruthy(); // verifie que le composant ne plante pas
   });
 
   it('should not call the API when the form is empty', () => {
@@ -43,7 +43,11 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: '123' });
+    component.form.setValue({
+      displayName: 'Camille',
+      email: 'camille@example.com',
+      password: '123',
+    });
     component.submit();
 
     httpMock.expectNone(`${API_BASE_URL}/auth/register`);
@@ -52,7 +56,11 @@ describe('Register', () => {
   it('should POST the form to /auth/register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
-    const formData = { displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' };
+    const formData = {
+      displayName: 'Camille',
+      email: 'camille@example.com',
+      password: 'motdepasse123',
+    };
 
     component.form.setValue(formData);
     component.submit();
@@ -67,7 +75,11 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ displayName: '', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({
+      displayName: '',
+      email: 'camille@example.com',
+      password: 'motdepasse123',
+    });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
@@ -79,7 +91,11 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({
+      displayName: 'Camille',
+      email: 'camille@example.com',
+      password: 'motdepasse123',
+    });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
@@ -96,11 +112,17 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ displayName: '', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({
+      displayName: '',
+      email: 'camille@example.com',
+      password: 'motdepasse123',
+    });
     component.submit();
 
     // status 0 = aucune réponse (API éteinte)
-    httpMock.expectOne(`${API_BASE_URL}/auth/register`).error(new ProgressEvent('error'), { status: 0 });
+    httpMock
+      .expectOne(`${API_BASE_URL}/auth/register`)
+      .error(new ProgressEvent('error'), { status: 0 });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Impossible de joindre le serveur');
@@ -110,11 +132,18 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({
+      displayName: 'Camille',
+      email: 'camille@example.com',
+      password: 'motdepasse123',
+    });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
-    req.flush({ message: 'Cette adresse e-mail est déjà utilisée.' }, { status: 409, statusText: 'Conflict' });
+    req.flush(
+      { message: 'Cette adresse e-mail est déjà utilisée.' },
+      { status: 409, statusText: 'Conflict' },
+    );
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Cette adresse e-mail est déjà utilisée.');
@@ -124,11 +153,18 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
-    component.form.setValue({ displayName: 'Camille', email: 'camille@example.com', password: 'motdepasse123' });
+    component.form.setValue({
+      displayName: 'Camille',
+      email: 'camille@example.com',
+      password: 'motdepasse123',
+    });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
-    req.flush({ message: 'Les données envoyées sont invalides.' }, { status: 400, statusText: 'Bad Request' });
+    req.flush(
+      { message: 'Les données envoyées sont invalides.' },
+      { status: 400, statusText: 'Bad Request' },
+    );
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Les données envoyées sont invalides.');

@@ -3,7 +3,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ApiError } from '../../auth/auth.models';
-import { CATEGORY_COLORS, Category, CategoryInput, DEFAULT_CATEGORY_COLOR } from '../categories.models';
+import {
+  CATEGORY_COLORS,
+  Category,
+  CategoryInput,
+  DEFAULT_CATEGORY_COLOR,
+} from '../categories.models';
 import { CategoriesService } from '../categories.service';
 
 /**

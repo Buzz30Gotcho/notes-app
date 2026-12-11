@@ -1,0 +1,6 @@
+# Fichiers générés : on ne les formate pas
+dist/
+.angular/
+coverage/
+node_modules/
+package-lock.json

@@ -202,6 +202,9 @@ npm test                    # tous les tests (mode watch)
 npm run test:unit           # tests unitaires : les services (*.service.spec.ts)
 npm run test:integration    # tests d'intégration : composants + template + service, serveur HTTP simulé
 npm run build               # build de production
+npm run lint                # ESLint : bugs probables, bonnes pratiques Angular, accessibilité des templates
+npm run format              # Prettier : formate tout le code
+npm run format:check        # Prettier : vérifie le formatage sans rien modifier (utilisé par la CI)
 ```
 
 Les appels HTTP sont simulés avec `HttpTestingController` : aucun back n'est nécessaire pour lancer les tests.
@@ -277,12 +280,15 @@ curl -b cookies.txt -X POST http://localhost:8087/api/categories \
 
 ## Intégration continue
 
-GitHub Actions lance les vérifications sur chaque **Pull Request**, uniquement pour la partie modifiée :
+GitHub Actions lance les vérifications sur chaque **Pull Request** et après chaque **merge sur `main`**, uniquement pour la partie modifiée :
 
-| Workflow | Déclenché si la PR modifie | Jobs |
+| Workflow | Déclenché si la PR / le merge modifie | Jobs |
 | --- | --- | --- |
 | [`ci-api.yml`](.github/workflows/ci-api.yml) | `api/`, `contracts/`, `shared/` | Tests Maven (JDK 17) |
-| [`ci-client.yml`](.github/workflows/ci-client.yml) | `client/`, `contracts/`, `shared/` | Tests unitaires, tests d'intégration et build, en parallèle |
+| [`ci-client.yml`](.github/workflows/ci-client.yml) | `client/`, `contracts/`, `shared/` | Tests unitaires, tests d'intégration, lint et formatage, build, en parallèle |
+| [`ci-contract.yml`](.github/workflows/ci-contract.yml) | `contracts/`, `redocly.yaml` | Validation du contrat OpenAPI avec Redocly CLI (règles dans [`redocly.yaml`](redocly.yaml)) |
+
+Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et annulation automatique d'une CI de PR devenue obsolète après un nouveau push (`concurrency`).
 
 ---
 

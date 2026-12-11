@@ -72,7 +72,9 @@ describe('Profile', () => {
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('button').click();
-    httpMock.expectOne(`${API_BASE_URL}/auth/logout`).flush(null, { status: 204, statusText: 'No Content' });
+    httpMock
+      .expectOne(`${API_BASE_URL}/auth/logout`)
+      .flush(null, { status: 204, statusText: 'No Content' });
 
     expect(TestBed.inject(AuthService).isLoggedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/login');

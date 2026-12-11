@@ -11,14 +11,18 @@ servers:
     description: Serveur de développement local
 tags:
   - name: Authentification
+    description: Inscription, connexion, déconnexion et profil. Le JWT est transporté dans un cookie HttpOnly.
   - name: Notes
+    description: Notes de l'utilisateur connecté (création, liste filtrée, consultation, modification, suppression).
   - name: Catégories
+    description: Catégories personnelles pour classer les notes.
 paths:
   /auth/register:
     post:
       tags: [Authentification]
       summary: Créer un compte
       operationId: register
+      security: []  # route publique (pas besoin d'être connecté)
       requestBody:
         required: true
         content:
@@ -57,6 +61,7 @@ paths:
       tags: [Authentification]
       summary: Se connecter
       operationId: login
+      security: []  # route publique (pas besoin d'être connecté)
       requestBody:
         required: true
         content:

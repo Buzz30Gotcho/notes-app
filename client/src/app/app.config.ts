@@ -10,5 +10,5 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     // L'interceptor envoie les cookies (JWT + CSRF) aux requêtes vers l'API
     provideHttpClient(withInterceptors([authInterceptor])),
-  ]
+  ],
 };
