@@ -26,8 +26,9 @@ export class Profile implements OnInit {
       next: (user) => this.user.set(user),
       error: (err: HttpErrorResponse) => {
         if (err.status === 401) {
-          // Token expiré ou invalide : on l'oublie et on renvoie vers la connexion.
-          this.logout();
+          // Cookie expiré ou invalide : on oublie l'utilisateur et on renvoie vers la connexion.
+          this.authService.clearSession();
+          this.router.navigateByUrl('/login');
         } else {
           this.errorMessage.set('Impossible de charger le profil. Réessayez plus tard.');
         }
@@ -36,7 +37,6 @@ export class Profile implements OnInit {
   }
 
   protected logout(): void {
-    this.authService.logout();
-    this.router.navigateByUrl('/login');
+    this.authService.logout().subscribe(() => this.router.navigateByUrl('/login'));
   }
 }

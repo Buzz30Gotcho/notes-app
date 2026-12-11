@@ -1,21 +1,26 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../api.config';
+import { AuthService } from '../auth.service';
 import { Register } from './register';
 
 describe('Register', () => {
   let httpMock: HttpTestingController;
+  let navigate: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Register],
       // Le faux serveur : aucune requête ne part vers le vrai back.
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
+    // On ne navigue pas pour de vrai : on vérifie juste où le composant veut aller.
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
 
   afterEach(() => httpMock.verify());
@@ -55,7 +60,7 @@ describe('Register', () => {
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(formData);
-    req.flush({ accessToken: 'token', tokenType: 'Bearer', user: { id: '1', ...formData } });
+    req.flush({ user: { id: '1', ...formData } });
   });
 
   it('should allow registering without a display name', () => {
@@ -67,10 +72,10 @@ describe('Register', () => {
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
     expect(req.request.method).toBe('POST');
-    req.flush({ accessToken: 'token', tokenType: 'Bearer', user: { id: '1', displayName: null, email: 'camille@example.com' } });
+    req.flush({ user: { id: '1', displayName: null, email: 'camille@example.com' } });
   });
 
-  it('should show a success message on 201', () => {
+  it('should log the user in and go to the notes on 201', () => {
     const fixture = TestBed.createComponent(Register);
     const component = fixture.componentInstance as any;
 
@@ -79,12 +84,26 @@ describe('Register', () => {
 
     const req = httpMock.expectOne(`${API_BASE_URL}/auth/register`);
     req.flush(
-      { accessToken: 'token', tokenType: 'Bearer', user: { id: '1', displayName: 'Camille', email: 'camille@example.com' } },
+      { user: { id: '1', displayName: 'Camille', email: 'camille@example.com' } },
       { status: 201, statusText: 'Created' },
     );
-    fixture.detectChanges(); // met à jour le HTML
 
-    expect(fixture.nativeElement.textContent).toContain('Compte créé pour camille@example.com.');
+    expect(TestBed.inject(AuthService).isLoggedIn()).toBe(true);
+    expect(navigate).toHaveBeenCalledWith('/notes');
+  });
+
+  it('should explain when the server cannot be reached', () => {
+    const fixture = TestBed.createComponent(Register);
+    const component = fixture.componentInstance as any;
+
+    component.form.setValue({ displayName: '', email: 'camille@example.com', password: 'motdepasse123' });
+    component.submit();
+
+    // status 0 = aucune réponse (API éteinte)
+    httpMock.expectOne(`${API_BASE_URL}/auth/register`).error(new ProgressEvent('error'), { status: 0 });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Impossible de joindre le serveur');
   });
 
   it('should show an error message on 409', () => {

@@ -15,6 +15,9 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
                 .allowedOrigins("http://localhost:4200")
-                .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS");
+                .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                // Autorise le navigateur à envoyer/recevoir les cookies (JWT + XSRF-TOKEN).
+                // Exige une origine précise (pas de "*").
+                .allowCredentials(true);
     }
 }

@@ -8,7 +8,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    // L'interceptor ajoute le token JWT aux requêtes vers l'API
+    // L'interceptor envoie les cookies (JWT + CSRF) aux requêtes vers l'API
     provideHttpClient(withInterceptors([authInterceptor])),
   ]
 };

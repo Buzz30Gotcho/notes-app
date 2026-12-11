@@ -1,5 +1,6 @@
 package com.example.notes.category;
 
+import static com.example.notes.CsrfTestUtils.xsrf;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,8 +13,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
-import com.jayway.jsonpath.JsonPath;
+import com.example.notes.auth.AuthCookieService;
+
+import jakarta.servlet.http.Cookie;
 
 /**
  * Tests des endpoints GET et POST /categories (routes protégées par JWT).
@@ -26,8 +30,8 @@ class CategoryControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    /** Inscrit un utilisateur et renvoie son token. */
-    private String registerAndGetToken(String email) throws Exception {
+    /** Inscrit un utilisateur et renvoie son cookie JWT (access_token). */
+    private Cookie registerAndGetToken(String email) throws Exception {
         String body = """
                 {
                   "email": "%s",
@@ -35,19 +39,19 @@ class CategoryControllerTest {
                 }
                 """.formatted(email);
 
-        String response = mockMvc.perform(post("/auth/register")
+        MvcResult result = mockMvc.perform(post("/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn();
 
-        return JsonPath.read(response, "$.accessToken");
+        return result.getResponse().getCookie(AuthCookieService.COOKIE_NAME);
     }
 
     /** Crée une catégorie avec le token donné et vérifie le 201. */
-    private void createCategory(String token, String body) throws Exception {
-        mockMvc.perform(post("/categories")
-                .header("Authorization", "Bearer " + token)
+    private void createCategory(Cookie token, String body) throws Exception {
+        mockMvc.perform(post("/categories").with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
                 .andExpect(status().isCreated());
@@ -55,10 +59,10 @@ class CategoryControllerTest {
 
     @Test
     void create_returns201_withColor() throws Exception {
-        String token = registerAndGetToken("cat.create@example.com");
+        Cookie token = registerAndGetToken("cat.create@example.com");
 
-        mockMvc.perform(post("/categories")
-                .header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/categories").with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "name": "Sport", "color": "#22C55E" }
@@ -72,10 +76,10 @@ class CategoryControllerTest {
     @Test
     void create_returns201_withoutColor() throws Exception {
         // La couleur est facultative dans le contrat.
-        String token = registerAndGetToken("cat.nocolor@example.com");
+        Cookie token = registerAndGetToken("cat.nocolor@example.com");
 
-        mockMvc.perform(post("/categories")
-                .header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/categories").with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "name": "Courses" }
@@ -87,10 +91,10 @@ class CategoryControllerTest {
 
     @Test
     void create_returns400_whenNameBlank() throws Exception {
-        String token = registerAndGetToken("cat.blank@example.com");
+        Cookie token = registerAndGetToken("cat.blank@example.com");
 
-        mockMvc.perform(post("/categories")
-                .header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/categories").with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "name": "   " }
@@ -101,10 +105,10 @@ class CategoryControllerTest {
 
     @Test
     void create_returns400_whenColorNotInPalette() throws Exception {
-        String token = registerAndGetToken("cat.badcolor@example.com");
+        Cookie token = registerAndGetToken("cat.badcolor@example.com");
 
-        mockMvc.perform(post("/categories")
-                .header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/categories").with(xsrf())
+                .cookie(token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "name": "Travail", "color": "#123456" }
@@ -115,7 +119,7 @@ class CategoryControllerTest {
 
     @Test
     void create_returns401_withoutToken() throws Exception {
-        mockMvc.perform(post("/categories")
+        mockMvc.perform(post("/categories").with(xsrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "name": "Sport" }
@@ -125,8 +129,8 @@ class CategoryControllerTest {
 
     @Test
     void list_returns200_withOnlyTheUsersCategories() throws Exception {
-        String camille = registerAndGetToken("cat.camille@example.com");
-        String sam = registerAndGetToken("cat.sam@example.com");
+        Cookie camille = registerAndGetToken("cat.camille@example.com");
+        Cookie sam = registerAndGetToken("cat.sam@example.com");
 
         createCategory(camille, """
                 { "name": "Sport", "color": "#22C55E" }
@@ -140,14 +144,14 @@ class CategoryControllerTest {
 
         // Camille ne voit que ses 2 catégories, jamais celle de Sam.
         mockMvc.perform(get("/categories")
-                .header("Authorization", "Bearer " + camille))
+                .cookie(camille))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[?(@.name == 'Travail')]").isEmpty());
 
         // Et Sam ne voit que la sienne.
         mockMvc.perform(get("/categories")
-                .header("Authorization", "Bearer " + sam))
+                .cookie(sam))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].name").value("Travail"));
@@ -155,10 +159,10 @@ class CategoryControllerTest {
 
     @Test
     void list_returns200_withEmptyList_forNewUser() throws Exception {
-        String token = registerAndGetToken("cat.empty@example.com");
+        Cookie token = registerAndGetToken("cat.empty@example.com");
 
         mockMvc.perform(get("/categories")
-                .header("Authorization", "Bearer " + token))
+                .cookie(token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }

@@ -1,27 +1,29 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
-import { ApiError } from '../auth.models';
+import { ApiError, SERVER_UNREACHABLE } from '../auth.models';
 import { AuthService } from '../auth.service';
 
 /**
- * Formulaire d'inscription. Appelle POST /auth/register et affiche le résultat
- * (succès, 400 données invalides, 409 e-mail déjà utilisé).
+ * Formulaire d'inscription. Appelle POST /auth/register : l'API pose le cookie JWT,
+ * l'utilisateur est donc directement connecté et on l'envoie sur ses notes.
+ * Affiche les erreurs (400 données invalides, 409 e-mail déjà utilisé, serveur injoignable).
  */
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './register.html',
   styleUrl: './register.css',
 })
 export class Register {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly successMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     displayName: ['', [Validators.maxLength(50)]],
@@ -31,7 +33,6 @@ export class Register {
 
   protected submit(): void {
     this.errorMessage.set(null);
-    this.successMessage.set(null);
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -40,10 +41,10 @@ export class Register {
 
     this.loading.set(true);
     this.authService.register(this.form.getRawValue()).subscribe({
-      next: (response) => {
+      next: () => {
         this.loading.set(false);
-        this.successMessage.set(`Compte créé pour ${response.user.email}.`);
-        this.form.reset();
+        // Compte créé ET connecté (cookie posé par l'API) : direction les notes.
+        this.router.navigateByUrl('/notes');
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
@@ -53,6 +54,8 @@ export class Register {
           this.errorMessage.set(apiError?.message ?? 'Cette adresse e-mail est déjà utilisée.');
         } else if (err.status === 400) {
           this.errorMessage.set(apiError?.message ?? 'Les données envoyées sont invalides.');
+        } else if (err.status === 0) {
+          this.errorMessage.set(SERVER_UNREACHABLE);
         } else {
           this.errorMessage.set('Une erreur est survenue. Réessayez plus tard.');
         }
