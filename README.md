@@ -190,6 +190,8 @@ Les tests d'intégration démarrent l'application complète avec **MockMvc** et 
 | `UserControllerTest` | `GET /users/me` : 200 avec un cookie valide, 401 sans cookie, avec un jeton invalide ou falsifié |
 | `CategoryControllerTest` | `GET` / `POST /categories` : création, validation, isolation entre utilisateurs |
 | `NoteControllerTest` | CRUD `/notes`, filtres, statut par défaut, 404 sur la note d'un autre utilisateur |
+| `security/CsrfProtectionTest` | **CSRF** sur chaque route qui modifie des données : 403 sans jeton, avec un faux jeton, avec le cookie seul (attaque réelle) ou le header seul ; la donnée n'est **pas modifiée** après un refus ; succès avec le bon jeton ; les `GET` n'en demandent pas |
+| `security/XssProtectionTest` | **XSS** : un `<script>` est stocké et renvoyé tel quel en JSON (jamais en HTML), avec `nosniff` et une CSP stricte ; couleur de catégorie piégée refusée (400) ; JWT illisible en JS (`HttpOnly`) |
 | `SecurityHeadersTest` | En-têtes de sécurité (CSP, `X-Frame-Options`, `X-Content-Type-Options`) et CORS (dont `Allow-Credentials`) |
 
 ### Tests du client
@@ -203,6 +205,8 @@ npm run build               # build de production
 ```
 
 Les appels HTTP sont simulés avec `HttpTestingController` : aucun back n'est nécessaire pour lancer les tests.
+
+Tests de sécurité du client : [`src/app/security/xss.spec.ts`](client/src/app/security/xss.spec.ts). Des notes, catégories et noms d'utilisateur piégés (`<script>`, `<img onerror>`, `<svg onload>`, liens `javascript:`, `<iframe>`) doivent s'afficher **comme du texte** : aucune balise créée, aucun code exécuté. Ces tests échouent bien si l'on introduit une faille (essai fait avec `[innerHTML]`). Le jeton CSRF côté client est testé dans `auth.interceptor.spec.ts` (header `X-XSRF-TOKEN` sur `POST`/`PATCH`/`DELETE`, jamais envoyé à un autre site).
 
 ---
 
