@@ -179,7 +179,10 @@ Fonctionnement :
 
 ```bash
 cd api
-./mvnw test
+./mvnw test                 # tests
+./mvnw spotless:apply       # formate le code Java (palantir-java-format)
+./mvnw spotless:check       # vérifie le formatage sans rien modifier (utilisé par la CI)
+./mvnw checkstyle:check     # lint : imports inutilisés, blocs vides, nommage, equals/hashCode… (règles : api/checkstyle.xml)
 ```
 
 Les tests d'intégration démarrent l'application complète avec **MockMvc** et une base **H2 en mémoire** (configuration dans `api/src/test/resources/application.properties`) : aucune donnée n'est écrite dans PostgreSQL, et Docker n'est pas nécessaire.
@@ -284,7 +287,7 @@ GitHub Actions lance les vérifications sur chaque **Pull Request** et après ch
 
 | Workflow | Déclenché si la PR / le merge modifie | Jobs |
 | --- | --- | --- |
-| [`ci-api.yml`](.github/workflows/ci-api.yml) | `api/`, `contracts/`, `shared/` | Tests Maven (JDK 17) |
+| [`ci-api.yml`](.github/workflows/ci-api.yml) | `api/`, `contracts/`, `shared/` | Tests Maven (JDK 17), lint (Checkstyle) et formatage (Spotless) |
 | [`ci-client.yml`](.github/workflows/ci-client.yml) | `client/`, `contracts/`, `shared/` | Tests unitaires, tests d'intégration, lint et formatage, build, en parallèle |
 | [`ci-contract.yml`](.github/workflows/ci-contract.yml) | `contracts/`, `redocly.yaml` | Validation du contrat OpenAPI avec Redocly CLI (règles dans [`redocly.yaml`](redocly.yaml)) |
 

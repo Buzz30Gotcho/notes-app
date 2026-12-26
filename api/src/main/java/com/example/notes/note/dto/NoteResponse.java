@@ -1,9 +1,8 @@
 package com.example.notes.note.dto;
 
+import com.example.notes.note.NoteStatus;
 import java.time.Instant;
 import java.time.LocalDate;
-
-import com.example.notes.note.NoteStatus;
 
 /**
  * Note renvoyée par l'API (schéma Note du contrat).
@@ -17,5 +16,4 @@ public record NoteResponse(
         NoteStatus status,
         String categoryId,
         Instant createdAt,
-        Instant updatedAt) {
-}
+        Instant updatedAt) {}

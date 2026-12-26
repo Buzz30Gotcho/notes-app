@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,8 +13,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import jakarta.servlet.http.Cookie;
 
 /**
  * Tests de l'endpoint GET /users/me (route protégée par JWT).
@@ -27,17 +26,19 @@ class UserControllerTest {
 
     /** Inscrit un utilisateur et renvoie son cookie JWT (access_token). */
     private Cookie registerAndGetToken(String email) throws Exception {
-        String body = """
+        String body =
+                """
                 {
                   "displayName": "Camille",
                   "email": "%s",
                   "password": "motdepasse123"
                 }
-                """.formatted(email);
+                """
+                        .formatted(email);
 
         MvcResult result = mockMvc.perform(post("/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated())
                 .andReturn();
 
@@ -48,8 +49,7 @@ class UserControllerTest {
     void me_returns200_withValidToken() throws Exception {
         Cookie token = registerAndGetToken("me.ok@example.com");
 
-        mockMvc.perform(get("/users/me")
-                .cookie(token))
+        mockMvc.perform(get("/users/me").cookie(token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.displayName").value("Camille"))
@@ -65,8 +65,7 @@ class UserControllerTest {
 
     @Test
     void me_returns401_withInvalidToken() throws Exception {
-        mockMvc.perform(get("/users/me")
-                .cookie(new Cookie(AuthCookieService.COOKIE_NAME, "pas-un-vrai-token")))
+        mockMvc.perform(get("/users/me").cookie(new Cookie(AuthCookieService.COOKIE_NAME, "pas-un-vrai-token")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }
@@ -76,8 +75,7 @@ class UserControllerTest {
         // Un vrai token modifié à la fin : la signature ne correspond plus.
         Cookie token = registerAndGetToken("me.tampered@example.com");
 
-        mockMvc.perform(get("/users/me")
-                .cookie(new Cookie(AuthCookieService.COOKIE_NAME, token.getValue() + "abc")))
+        mockMvc.perform(get("/users/me").cookie(new Cookie(AuthCookieService.COOKIE_NAME, token.getValue() + "abc")))
                 .andExpect(status().isUnauthorized());
     }
 }

@@ -1,10 +1,8 @@
 package com.example.notes.note.dto;
 
-import java.time.LocalDate;
-
 import com.example.notes.note.NoteStatus;
-
 import jakarta.validation.constraints.Pattern;
+import java.time.LocalDate;
 
 /**
  * Corps de la requête PATCH /notes/{id} (schéma NoteUpdate du contrat) : modification PARTIELLE,
@@ -22,6 +20,7 @@ public class NoteUpdateRequest {
     /** Si présent : au moins un caractère non blanc (null = absent, accepté). */
     @Pattern(regexp = "(?s).*\\S.*", message = "Le titre ne peut pas être vide")
     private String title;
+
     private String content;
     private NoteStatus status;
 

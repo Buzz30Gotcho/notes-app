@@ -1,7 +1,9 @@
 package com.example.notes.config;
 
+import com.example.notes.auth.JwtAuthenticationFilter;
+import com.example.notes.auth.JwtService;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -13,11 +15,6 @@ import org.springframework.security.web.authentication.session.NullAuthenticated
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
-
-import com.example.notes.auth.JwtAuthenticationFilter;
-import com.example.notes.auth.JwtService;
-
-import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Règles de sécurité de l'API.
@@ -45,8 +42,7 @@ public class SecurityConfig {
         http
                 // Utilise la config CORS de CorsConfig (autorise le front localhost:4200 + cookies)
                 .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf
-                        .csrfTokenRepository(csrfRepository)
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
                         // Handler "simple" : le header doit contenir exactement la valeur du cookie
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         // Register / login : l'utilisateur n'a pas encore de session à détourner
@@ -60,12 +56,14 @@ public class SecurityConfig {
                 // Pas de session côté serveur : chaque requête apporte son cookie JWT
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Qui a le droit d'accéder à quoi
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**", "/hello").permitAll() // public
+                .authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**", "/hello")
+                        .permitAll() // public
                         // Page d'erreur interne de Spring : sans ça, une erreur 500 serait
                         // masquée en 401 (la redirection vers /error serait bloquée).
-                        .requestMatchers("/error").permitAll()
-                        .anyRequest().authenticated()) // tout le reste : cookie JWT obligatoire
+                        .requestMatchers("/error")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated()) // tout le reste : cookie JWT obligatoire
                 .exceptionHandling(ex -> ex
                         // Pas de cookie ou JWT invalide sur une route protégée -> 401 + JSON (contrat)
                         .authenticationEntryPoint((request, response, authException) ->
@@ -75,11 +73,9 @@ public class SecurityConfig {
                                 writeError(response, 403, "Requête refusée : jeton CSRF manquant ou invalide")))
                 // CSP : l'API ne renvoie que du JSON, elle n'a donc besoin de charger AUCUNE ressource
                 // (ni script, ni style, ni image) et ne doit jamais être affichée dans une iframe.
-                .headers(headers -> headers
-                        .contentSecurityPolicy(csp -> csp
-                                .policyDirectives("default-src 'none'; frame-ancestors 'none'")))
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService),
-                        UsernamePasswordAuthenticationFilter.class);
+                .headers(headers -> headers.contentSecurityPolicy(
+                        csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'")))
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

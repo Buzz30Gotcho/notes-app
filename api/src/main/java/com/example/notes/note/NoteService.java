@@ -1,11 +1,5 @@
 package com.example.notes.note;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.UUID;
-
-import org.springframework.stereotype.Service;
-
 import com.example.notes.auth.InvalidCredentialsException;
 import com.example.notes.auth.User;
 import com.example.notes.auth.UserRepository;
@@ -16,6 +10,10 @@ import com.example.notes.common.NotFoundException;
 import com.example.notes.note.dto.NoteRequest;
 import com.example.notes.note.dto.NoteResponse;
 import com.example.notes.note.dto.NoteUpdateRequest;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
 
 /**
  * Logique métier des notes. Règle d'or : on ne lit, ne modifie et ne supprime
@@ -32,16 +30,15 @@ public class NoteService {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
 
-    public NoteService(NoteRepository noteRepository, CategoryRepository categoryRepository,
-            UserRepository userRepository) {
+    public NoteService(
+            NoteRepository noteRepository, CategoryRepository categoryRepository, UserRepository userRepository) {
         this.noteRepository = noteRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
     }
 
     /** GET /notes : notes de l'utilisateur, filtres facultatifs (null = pas de filtre). */
-    public List<NoteResponse> list(String userId, NoteStatus status, String categoryId,
-            LocalDate from, LocalDate to) {
+    public List<NoteResponse> list(String userId, NoteStatus status, String categoryId, LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new BadRequestException("La date de début doit précéder la date de fin.");
         }
@@ -57,8 +54,7 @@ public class NoteService {
 
     /** POST /notes */
     public NoteResponse create(String userId, NoteRequest request) {
-        User owner = userRepository.findById(userId)
-                .orElseThrow(() -> new InvalidCredentialsException());
+        User owner = userRepository.findById(userId).orElseThrow(() -> new InvalidCredentialsException());
 
         Note note = new Note(
                 UUID.randomUUID().toString(),
@@ -105,7 +101,8 @@ public class NoteService {
     }
 
     private Note findOwnedNote(String userId, String noteId) {
-        return noteRepository.findByIdAndUserId(noteId, userId)
+        return noteRepository
+                .findByIdAndUserId(noteId, userId)
                 .orElseThrow(() -> new NotFoundException("Note introuvable"));
     }
 
@@ -114,13 +111,21 @@ public class NoteService {
         if (categoryId == null) {
             return null;
         }
-        return categoryRepository.findByIdAndUserId(categoryId, userId)
+        return categoryRepository
+                .findByIdAndUserId(categoryId, userId)
                 .orElseThrow(() -> new NotFoundException("Catégorie introuvable"));
     }
 
     private NoteResponse toResponse(Note note) {
         String categoryId = note.getCategory() != null ? note.getCategory().getId() : null;
-        return new NoteResponse(note.getId(), note.getTitle(), note.getContent(), note.getDate(),
-                note.getStatus(), categoryId, note.getCreatedAt(), note.getUpdatedAt());
+        return new NoteResponse(
+                note.getId(),
+                note.getTitle(),
+                note.getContent(),
+                note.getDate(),
+                note.getStatus(),
+                categoryId,
+                note.getCreatedAt(),
+                note.getUpdatedAt());
     }
 }

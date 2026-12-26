@@ -1,7 +1,9 @@
 package com.example.notes.category;
 
+import com.example.notes.category.dto.CategoryRequest;
+import com.example.notes.category.dto.CategoryResponse;
+import jakarta.validation.Valid;
 import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -10,11 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.example.notes.category.dto.CategoryRequest;
-import com.example.notes.category.dto.CategoryResponse;
-
-import jakarta.validation.Valid;
 
 /**
  * Endpoints des catégories (servis sous /api/categories). Routes protégées :
@@ -36,8 +33,8 @@ public class CategoryController {
     }
 
     @PostMapping
-    public ResponseEntity<CategoryResponse> create(@AuthenticationPrincipal String userId,
-            @Valid @RequestBody CategoryRequest request) {
+    public ResponseEntity<CategoryResponse> create(
+            @AuthenticationPrincipal String userId, @Valid @RequestBody CategoryRequest request) {
         CategoryResponse response = categoryService.create(userId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

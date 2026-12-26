@@ -1,8 +1,11 @@
 package com.example.notes.note;
 
+import com.example.notes.note.dto.NoteRequest;
+import com.example.notes.note.dto.NoteResponse;
+import com.example.notes.note.dto.NoteUpdateRequest;
+import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,12 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.example.notes.note.dto.NoteRequest;
-import com.example.notes.note.dto.NoteResponse;
-import com.example.notes.note.dto.NoteUpdateRequest;
-
-import jakarta.validation.Valid;
 
 /**
  * Endpoints des notes (servis sous /api/notes). Routes protégées : le userId vient du JWT.
@@ -37,7 +34,8 @@ public class NoteController {
 
     /** GET /notes?status=active&categoryId=...&from=2026-01-01&to=2026-12-31 (tous facultatifs). */
     @GetMapping
-    public ResponseEntity<List<NoteResponse>> list(@AuthenticationPrincipal String userId,
+    public ResponseEntity<List<NoteResponse>> list(
+            @AuthenticationPrincipal String userId,
             @RequestParam(required = false) NoteStatus status,
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) LocalDate from,
@@ -46,19 +44,19 @@ public class NoteController {
     }
 
     @GetMapping("/{noteId}")
-    public ResponseEntity<NoteResponse> get(@AuthenticationPrincipal String userId,
-            @PathVariable String noteId) {
+    public ResponseEntity<NoteResponse> get(@AuthenticationPrincipal String userId, @PathVariable String noteId) {
         return ResponseEntity.ok(noteService.get(userId, noteId));
     }
 
     @PostMapping
-    public ResponseEntity<NoteResponse> create(@AuthenticationPrincipal String userId,
-            @Valid @RequestBody NoteRequest request) {
+    public ResponseEntity<NoteResponse> create(
+            @AuthenticationPrincipal String userId, @Valid @RequestBody NoteRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(noteService.create(userId, request));
     }
 
     @PatchMapping("/{noteId}")
-    public ResponseEntity<NoteResponse> update(@AuthenticationPrincipal String userId,
+    public ResponseEntity<NoteResponse> update(
+            @AuthenticationPrincipal String userId,
             @PathVariable String noteId,
             @Valid @RequestBody NoteUpdateRequest request) {
         return ResponseEntity.ok(noteService.update(userId, noteId, request));
@@ -66,8 +64,7 @@ public class NoteController {
 
     /** 204 No Content : supprimé, rien à renvoyer. */
     @DeleteMapping("/{noteId}")
-    public ResponseEntity<Void> delete(@AuthenticationPrincipal String userId,
-            @PathVariable String noteId) {
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal String userId, @PathVariable String noteId) {
         noteService.delete(userId, noteId);
         return ResponseEntity.noContent().build();
     }

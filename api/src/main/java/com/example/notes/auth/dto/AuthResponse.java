@@ -7,5 +7,4 @@ package com.example.notes.auth.dto;
  * Le JWT n'est volontairement PAS dans le corps de la réponse : il est déposé dans un
  * cookie HttpOnly (voir AuthCookieService), que le JavaScript du front ne peut pas lire.
  */
-public record AuthResponse(UserResponse user) {
-}
+public record AuthResponse(UserResponse user) {}

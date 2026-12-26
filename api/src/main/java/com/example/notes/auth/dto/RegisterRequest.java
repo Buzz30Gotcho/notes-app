@@ -10,7 +10,4 @@ import jakarta.validation.constraints.Size;
  * displayName est facultatif : l'utilisateur n'a pas à donner son identité.
  */
 public record RegisterRequest(
-        @Size(max = 50) String displayName,
-        @NotBlank @Email String email,
-        @NotBlank @Size(min = 8) String password) {
-}
+        @Size(max = 50) String displayName, @NotBlank @Email String email, @NotBlank @Size(min = 8) String password) {}

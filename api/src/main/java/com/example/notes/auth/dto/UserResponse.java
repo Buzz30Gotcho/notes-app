@@ -5,8 +5,4 @@ package com.example.notes.auth.dto;
  * Correspond au schéma User du contrat (openapi.yaml).
  * displayName vaut null si l'utilisateur ne l'a pas renseigné.
  */
-public record UserResponse(
-        String id,
-        String displayName,
-        String email) {
-}
+public record UserResponse(String id, String displayName, String email) {}

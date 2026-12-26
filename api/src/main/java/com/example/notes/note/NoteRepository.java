@@ -3,7 +3,6 @@ package com.example.notes.note;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,7 +19,8 @@ public interface NoteRepository extends JpaRepository<Note, String> {
      * Le cast(... as LocalDate) est indispensable pour PostgreSQL : sans lui, il ne sait pas
      * deviner le type d'une date dans "? is null" ("could not determine data type of parameter").
      */
-    @Query("""
+    @Query(
+            """
             select n from Note n
             where n.user.id = :userId
               and (:status is null or n.status = :status)
@@ -29,7 +29,8 @@ public interface NoteRepository extends JpaRepository<Note, String> {
               and (cast(:to as LocalDate) is null or n.date <= :to)
             order by n.createdAt desc
             """)
-    List<Note> search(@Param("userId") String userId,
+    List<Note> search(
+            @Param("userId") String userId,
             @Param("status") NoteStatus status,
             @Param("categoryId") String categoryId,
             @Param("from") LocalDate from,

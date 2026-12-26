@@ -1,13 +1,11 @@
 package com.example.notes.auth;
 
-import java.util.UUID;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
+import com.example.notes.auth.dto.LoginRequest;
 import com.example.notes.auth.dto.RegisterRequest;
 import com.example.notes.auth.dto.UserResponse;
-import com.example.notes.auth.dto.LoginRequest;
+import java.util.UUID;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AuthService {
@@ -59,8 +57,7 @@ public class AuthService {
     }
 
     public UserResponse getCurrentUser(String userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new InvalidCredentialsException());
+        User user = userRepository.findById(userId).orElseThrow(() -> new InvalidCredentialsException());
         return toUserResponse(user);
     }
 
