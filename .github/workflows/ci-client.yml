@@ -75,6 +75,50 @@ jobs:
       - name: Run integration tests
         run: npm run test:integration
 
+  # Couverture : tous les tests avec mesure de couverture (seuils dans angular.json).
+  coverage:
+    name: Couverture
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # pipefail : sans lui, "| tee" masquerait l'échec des tests ou du seuil de couverture
+      - name: Run tests with coverage
+        run: |
+          set -o pipefail
+          npm run test:coverage | tee coverage-output.txt
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          {
+            echo "### Couverture du front (Vitest)"
+            echo '```'
+            sed -n '/Coverage summary/,/=====/p' coverage-output.txt | grep -E 'Statements|Branches|Functions|Lines'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-client
+          path: client/coverage/
+          if-no-files-found: ignore
+
   # Qualité du code : règles ESLint (bugs probables, bonnes pratiques Angular,
   # accessibilité des templates) et formatage Prettier.
   quality:
