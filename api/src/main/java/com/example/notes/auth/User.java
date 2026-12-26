@@ -8,54 +8,55 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "users")
 public class User {
-        @Id
-        private String id;
-        @Column(length = 50)
-        private String displayName; // facultatif : null si non renseigné
-        @Column(unique = true, nullable = false)
-        private String email;
-        private String passwordHash;
+    @Id
+    private String id;
 
-        public User() {
-        }
+    @Column(length = 50)
+    private String displayName; // facultatif : null si non renseigné
 
-        public User(String id, String displayName, String email, String passwordHash) {
-                this.id = id;
-                this.displayName = displayName;
-                this.email = email;
-                this.passwordHash = passwordHash;
-        }
+    @Column(unique = true, nullable = false)
+    private String email;
 
-        public String getId() {
-                return id;
-        }
+    private String passwordHash;
 
-        public void setId(String id) {
-                this.id = id;
-        }
+    public User() {}
 
-        public String getDisplayName() {
-                return displayName;
-        }
+    public User(String id, String displayName, String email, String passwordHash) {
+        this.id = id;
+        this.displayName = displayName;
+        this.email = email;
+        this.passwordHash = passwordHash;
+    }
 
-        public void setDisplayName(String displayName) {
-                this.displayName = displayName;
-        }
+    public String getId() {
+        return id;
+    }
 
-        public String getEmail() {
-                return email;
-        }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-        public void setEmail(String email) {
-                this.email = email;
-        }
+    public String getDisplayName() {
+        return displayName;
+    }
 
-        public String getPasswordHash() {
-                return passwordHash;
-        }
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
 
-        public void setPasswordHash(String passwordHash) {
-                this.passwordHash = passwordHash;
-        }
+    public String getEmail() {
+        return email;
+    }
 
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }

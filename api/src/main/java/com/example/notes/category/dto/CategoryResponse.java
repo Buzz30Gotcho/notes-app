@@ -5,8 +5,4 @@ package com.example.notes.category.dto;
  * color vaut null si l'utilisateur n'en a pas choisi.
  * Le propriétaire n'est pas renvoyé : le front n'en a pas besoin.
  */
-public record CategoryResponse(
-        String id,
-        String name,
-        String color) {
-}
+public record CategoryResponse(String id, String name, String color) {}

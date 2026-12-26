@@ -1,11 +1,7 @@
 package com.example.notes.note;
 
-import java.time.Instant;
-import java.time.LocalDate;
-
 import com.example.notes.auth.User;
 import com.example.notes.category.Category;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,6 +13,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.LocalDate;
 
 /**
  * Note (tâche) d'un utilisateur, éventuellement rangée dans une de ses catégories.
@@ -60,11 +58,10 @@ public class Note {
     @Column(nullable = false)
     private Instant updatedAt;
 
-    public Note() {
-    }
+    public Note() {}
 
-    public Note(String id, String title, String content, LocalDate date, NoteStatus status,
-            User user, Category category) {
+    public Note(
+            String id, String title, String content, LocalDate date, NoteStatus status, User user, Category category) {
         this.id = id;
         this.title = title;
         this.content = content;

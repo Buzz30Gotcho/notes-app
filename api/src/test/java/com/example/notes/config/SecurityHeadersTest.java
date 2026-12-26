@@ -34,9 +34,9 @@ class SecurityHeadersTest {
     @Test
     void cors_allowsTheAngularFront() throws Exception {
         mockMvc.perform(options("/users/me")
-                .header("Origin", "http://localhost:4200")
-                .header("Access-Control-Request-Method", "GET")
-                .header("Access-Control-Request-Headers", "x-xsrf-token"))
+                        .header("Origin", "http://localhost:4200")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "x-xsrf-token"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"))
                 // Indispensable pour que le navigateur envoie les cookies (JWT + XSRF-TOKEN)
@@ -46,8 +46,8 @@ class SecurityHeadersTest {
     @Test
     void cors_rejectsOtherOrigins() throws Exception {
         mockMvc.perform(options("/users/me")
-                .header("Origin", "https://mechant.example.com")
-                .header("Access-Control-Request-Method", "GET"))
+                        .header("Origin", "https://mechant.example.com")
+                        .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }

@@ -1,5 +1,10 @@
 package com.example.notes.auth;
 
+import com.example.notes.auth.dto.AuthResponse;
+import com.example.notes.auth.dto.LoginRequest;
+import com.example.notes.auth.dto.RegisterRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -8,13 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.example.notes.auth.dto.AuthResponse;
-import com.example.notes.auth.dto.LoginRequest;
-import com.example.notes.auth.dto.RegisterRequest;
-
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 
 /**
  * Endpoints d'authentification (servis sous /api/auth).

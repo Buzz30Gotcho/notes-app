@@ -9,17 +9,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.notes.auth.AuthCookieService;
+import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.example.notes.auth.AuthCookieService;
-import com.jayway.jsonpath.JsonPath;
-
-import jakarta.servlet.http.Cookie;
 
 /**
  * Protection XSS, côté API.
@@ -37,6 +35,7 @@ class XssProtectionTest {
 
     /** Charges XSS classiques. */
     private static final String SCRIPT = "<script>alert('xss')</script>";
+
     private static final String IMG = "<img src=x onerror=\"alert('xss')\">";
 
     @Autowired
@@ -49,23 +48,28 @@ class XssProtectionTest {
 
     private Cookie register(String email, String displayName) throws Exception {
         return mockMvc.perform(post("/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{ \"email\": %s, \"password\": \"motdepasse123\", \"displayName\": %s }"
-                        .formatted(q(email), q(displayName))))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"email\": %s, \"password\": \"motdepasse123\", \"displayName\": %s }"
+                                .formatted(q(email), q(displayName))))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getCookie(AuthCookieService.COOKIE_NAME);
+                .andReturn()
+                .getResponse()
+                .getCookie(AuthCookieService.COOKIE_NAME);
     }
 
     @Test
     void note_withScript_isStoredAndReturnedAsPlainJsonText() throws Exception {
         Cookie jwt = register("xss.note@example.com", "Camille");
 
-        String created = mockMvc.perform(post("/notes").with(xsrf())
-                .cookie(jwt)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{ \"title\": %s, \"content\": %s }".formatted(q(SCRIPT), q(IMG))))
+        String created = mockMvc.perform(post("/notes")
+                        .with(xsrf())
+                        .cookie(jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"title\": %s, \"content\": %s }".formatted(q(SCRIPT), q(IMG))))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         String noteId = JsonPath.read(created, "$.id");
 
         mockMvc.perform(get("/notes/" + noteId).cookie(jwt))
@@ -105,10 +109,13 @@ class XssProtectionTest {
         // La couleur est utilisée dans un style CSS côté front : on n'accepte que la liste du contrat.
         Cookie jwt = register("xss.color@example.com", "Camille");
 
-        mockMvc.perform(post("/categories").with(xsrf())
-                .cookie(jwt)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+        mockMvc.perform(
+                        post("/categories")
+                                .with(xsrf())
+                                .cookie(jwt)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                         { "name": "Sport", "color": "red; background:url(javascript:alert(1))" }
                         """))
                 .andExpect(status().isBadRequest());
@@ -117,9 +124,11 @@ class XssProtectionTest {
     @Test
     void jwtCookie_cannotBeReadByJavaScript() throws Exception {
         // Dernière ligne de défense : même si un script s'exécutait, il ne pourrait pas lire le JWT.
-        mockMvc.perform(post("/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+        mockMvc.perform(
+                        post("/auth/register")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
                         { "email": "xss.cookie@example.com", "password": "motdepasse123" }
                         """))
                 .andExpect(status().isCreated())

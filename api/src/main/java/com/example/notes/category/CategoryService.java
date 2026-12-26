@@ -1,15 +1,13 @@
 package com.example.notes.category;
 
-import java.util.List;
-import java.util.UUID;
-
-import org.springframework.stereotype.Service;
-
 import com.example.notes.auth.InvalidCredentialsException;
 import com.example.notes.auth.User;
 import com.example.notes.auth.UserRepository;
 import com.example.notes.category.dto.CategoryRequest;
 import com.example.notes.category.dto.CategoryResponse;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
 
 /**
  * Logique métier des catégories. Chaque catégorie appartient à un utilisateur :
@@ -36,14 +34,10 @@ public class CategoryService {
     /** Crée une catégorie pour l'utilisateur connecté. */
     public CategoryResponse create(String userId, CategoryRequest request) {
         // Le propriétaire vient du token, jamais du corps de la requête.
-        User owner = userRepository.findById(userId)
-                .orElseThrow(() -> new InvalidCredentialsException());
+        User owner = userRepository.findById(userId).orElseThrow(() -> new InvalidCredentialsException());
 
         Category category = new Category(
-                UUID.randomUUID().toString(),
-                request.color(),
-                request.name().trim(),
-                owner);
+                UUID.randomUUID().toString(), request.color(), request.name().trim(), owner);
         categoryRepository.save(category);
         return toResponse(category);
     }

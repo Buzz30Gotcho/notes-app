@@ -1,17 +1,14 @@
 package com.example.notes.auth;
 
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
-
 import javax.crypto.SecretKey;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 
 /**
  * Génération et validation des jetons JWT (signés en HS256).
@@ -23,8 +20,7 @@ public class JwtService {
     private final long expirationMinutes;
 
     public JwtService(
-            @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration-minutes}") long expirationMinutes) {
+            @Value("${jwt.secret}") String secret, @Value("${jwt.expiration-minutes}") long expirationMinutes) {
         this.secret = secret;
         this.expirationMinutes = expirationMinutes;
     }
@@ -54,6 +50,5 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
-
     }
 }

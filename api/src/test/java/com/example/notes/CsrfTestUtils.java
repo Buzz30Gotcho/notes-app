@@ -1,10 +1,8 @@
 package com.example.notes;
 
-import java.util.Arrays;
-
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
-
 import jakarta.servlet.http.Cookie;
+import java.util.Arrays;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * Aide pour les tests : ajoute un jeton CSRF valide à une requête, exactement comme
@@ -19,8 +17,7 @@ public final class CsrfTestUtils {
 
     private static final String TOKEN = "jeton-csrf-de-test";
 
-    private CsrfTestUtils() {
-    }
+    private CsrfTestUtils() {}
 
     public static RequestPostProcessor xsrf() {
         return request -> {

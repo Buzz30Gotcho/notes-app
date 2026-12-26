@@ -45,3 +45,26 @@ jobs:
 
       - name: Run tests
         run: ./mvnw --batch-mode test
+
+  # Qualité du code : formatage (Spotless) et lint (Checkstyle, règles dans api/checkstyle.xml).
+  quality:
+    name: Lint et formatage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Check formatting (Spotless)
+        run: ./mvnw --batch-mode spotless:check
+
+      - name: Lint (Checkstyle)
+        run: ./mvnw --batch-mode checkstyle:check
