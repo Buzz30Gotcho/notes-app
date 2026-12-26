@@ -1,0 +1,81 @@
+name: Documentation (GitHub Pages)
+
+# Publie la documentation de l'API (Swagger UI + contracts/openapi.yaml) sur GitHub Pages,
+# pour qu'elle soit accessible en permanence sans lancer le serveur.
+# URL : https://<utilisateur>.github.io/notes-app/
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'contracts/**'
+      - '.github/workflows/docs.yml'
+  # Permet aussi de lancer la publication à la main (onglet Actions -> Run workflow)
+  workflow_dispatch:
+
+# Droits nécessaires pour publier sur GitHub Pages, et rien de plus
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Une seule publication à la fois ; on laisse finir celle en cours
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Construire la documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # On ne publie jamais un contrat invalide
+      - name: Validate the contract
+        run: npx --yes @redocly/cli@2 lint contracts/openapi.yaml
+
+      - name: Build the static site
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/sui" swagger-ui-dist@5
+          DIST="$RUNNER_TEMP/sui/node_modules/swagger-ui-dist"
+          mkdir -p site
+          cp "$DIST"/{index.html,index.css,swagger-ui.css,swagger-ui-bundle.js,swagger-ui-standalone-preset.js,favicon-32x32.png,favicon-16x16.png} site/
+          cp contracts/openapi.yaml site/
+          # Configuration de Swagger UI : lit notre contrat. "Try it out" est désactivé :
+          # il n'y a pas d'API derrière cette page (pour tester : /api/docs sur l'API lancée).
+          cat > site/swagger-initializer.js <<'EOF'
+          window.onload = function () {
+            window.ui = SwaggerUIBundle({
+              url: 'openapi.yaml',
+              dom_id: '#swagger-ui',
+              deepLinking: true,
+              supportedSubmitMethods: [],
+              presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+              plugins: [SwaggerUIBundle.plugins.DownloadUrl],
+              layout: 'StandaloneLayout',
+            });
+          };
+          EOF
+          sed -i 's/<title>Swagger UI<\/title>/<title>Notes App API — Documentation<\/title>/' site/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Publier sur GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

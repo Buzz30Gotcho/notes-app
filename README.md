@@ -6,6 +6,10 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 
 > Projet réalisé dans le cadre du bootcamp Ynov — M2 Développement front / back.
 
+**Documentation de l'API en ligne (sans rien installer)** : <https://buzz30gotcho.github.io/notes-app/>
+
+**Accès rapide (en local, une fois lancé)** : application <http://localhost:4200> · documentation de l'API (Swagger UI) <http://localhost:8087/api/docs> · contrat brut <http://localhost:8087/api/openapi.yaml>
+
 ---
 
 ## Sommaire
@@ -48,6 +52,8 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 | **Base de données** | PostgreSQL 16 (Docker) ; H2 en mémoire pour les tests |
 | **Client** (`client/`) | Angular 22 (composants standalone, signals, formulaires réactifs), TypeScript, Vitest |
 | **Contrat** (`contracts/`) | OpenAPI 3.0.3 |
+| **Documentation** | Swagger UI (springdoc-openapi) servant le contrat, Redocly CLI (validation du contrat) |
+| **Qualité** | Back : Spotless (formatage), Checkstyle (lint), JaCoCo (couverture). Front : Prettier, ESLint (angular-eslint), couverture Vitest (v8) |
 | **Outillage** | Maven Wrapper, npm, Docker Compose, GitHub Actions |
 
 ---
@@ -71,7 +77,8 @@ notes-app/
 ├── contracts/
 │   └── openapi.yaml      # Contrat de l'API : source de vérité pour le back ET le front
 ├── docker-compose.yml    # Base PostgreSQL
-└── .github/workflows/    # CI du back et du front
+├── redocly.yaml          # Règles de validation du contrat OpenAPI
+└── .github/workflows/    # CI du back, du front et du contrat
 ```
 
 ### Approche contract-first
@@ -134,7 +141,12 @@ cd api
 ./mvnw spring-boot:run
 ```
 
-L'API est disponible sur **<http://localhost:8087/api>** (test rapide : <http://localhost:8087/api/hello>).
+L'API est disponible sur **<http://localhost:8087/api>** :
+
+- documentation interactive (Swagger UI) : **<http://localhost:8087/api/docs>** ;
+- test rapide : <http://localhost:8087/api/hello>.
+
+> Ouvrir directement `http://localhost:8087/api` (ou une route protégée comme `/api/notes`) renvoie `{"message":"Authentification requise"}` : c'est normal, ces routes demandent d'être connecté. Pour explorer l'API, passer par `/api/docs`.
 
 ### 4. Lancer le client
 
@@ -241,7 +253,16 @@ URL de base : `http://localhost:8087/api`. Toutes les erreurs suivent le format 
 
 ### Documentation interactive (Swagger UI)
 
-Une fois l'API lancée : **<http://localhost:8087/api/docs>**
+Deux façons de consulter la documentation, toutes deux générées depuis le même contrat :
+
+| | URL | Try it out |
+| --- | --- | --- |
+| **En ligne, en permanence** (GitHub Pages) | <https://buzz30gotcho.github.io/notes-app/> | non (pas d'API derrière la page) |
+| **Avec l'API lancée en local** | <http://localhost:8087/api/docs> | oui |
+
+La version en ligne est republiée automatiquement par le workflow [`docs.yml`](.github/workflows/docs.yml) à chaque modification du contrat sur `main` (après validation par Redocly).
+
+Avec l'API lancée en local : **<http://localhost:8087/api/docs>**
 
 - Affiche **le contrat lui-même** ([`contracts/openapi.yaml`](contracts/openapi.yaml), copié dans l'API à la compilation et servi sur `/api/openapi.yaml`) : la documentation ne peut pas diverger du contrat (approche contract-first).
 - Bouton **Try it out** pour tester les routes depuis le navigateur : appeler d'abord `POST /auth/login` (le cookie est posé), puis les autres routes. Swagger UI recopie automatiquement le cookie `XSRF-TOKEN` dans le header `X-XSRF-TOKEN`.
@@ -274,12 +295,12 @@ curl -b cookies.txt -X POST http://localhost:8087/api/categories \
 | --- | --- |
 | **Mots de passe** | Jamais stockés en clair : hachés avec **BCrypt**. |
 | **Authentification** | Jeton **JWT** signé (HMAC-SHA) avec `JWT_SECRET`, valable 60 minutes, transporté dans un **cookie** `access_token` : `HttpOnly` (illisible en JavaScript), `Secure` (HTTPS uniquement, `localhost` toléré), `SameSite=Lax`, `Max-Age` = durée du JWT. Il n'apparaît jamais dans le JSON ni dans le `localStorage`. |
-| **Contrôle d'accès** | Spring Security : seules `/auth/**` et `/hello` sont publiques. `JwtAuthenticationFilter` lit le cookie et vérifie le jeton à chaque requête ; sinon **401** au format du contrat. API **sans session** (stateless). Chaque utilisateur n'accède qu'à ses propres catégories et notes (404 sinon). |
+| **Contrôle d'accès** | Spring Security : seules `/auth/**`, `/hello` et la documentation (`/docs`, `/openapi.yaml`) sont publiques. `JwtAuthenticationFilter` lit le cookie et vérifie le jeton à chaque requête ; sinon **401** au format du contrat. API **sans session** (stateless). Chaque utilisateur n'accède qu'à ses propres catégories et notes (404 sinon). |
 | **Déconnexion** | `POST /auth/logout` : l'API demande au navigateur de supprimer le cookie (`Max-Age=0`), le JavaScript ne pouvant pas effacer un cookie `HttpOnly`. |
 | **CSRF** | Le navigateur joint les cookies automatiquement, même aux requêtes déclenchées par un autre site. Protection par **double submit cookie** : l'API pose un cookie `XSRF-TOKEN` lisible en JS, le front le recopie dans le header `X-XSRF-TOKEN` pour chaque `POST`/`PATCH`/`DELETE`. Un autre site ne peut pas lire ce cookie (SOP), donc pas fabriquer le header : **403**. `SameSite=Lax` ajoute une deuxième barrière. Seules l'inscription et la connexion en sont exemptées (pas encore de session à détourner). |
 | **XSS** | 1) Le JWT est en `HttpOnly` : un script injecté ne peut pas le voler. 2) Angular échappe tout texte affiché avec `{{ }}`. 3) La **CSP** du client (`script-src 'self'`) bloque tout script inline ou externe. 4) L'interceptor n'envoie cookies et jeton CSRF **qu'à notre API** (`withCredentials` uniquement pour `API_BASE_URL`). |
 | **CORS / SOP** | L'API n'autorise que l'origine du front (`http://localhost:4200`), avec `Access-Control-Allow-Credentials: true` pour les cookies ; les autres origines sont refusées (testé). |
-| **CSP** | API : `default-src 'none'; frame-ancestors 'none'` (elle ne renvoie que du JSON). Client : balise `<meta>` dans `index.html` qui limite scripts, styles, images et requêtes aux sources autorisées. |
+| **CSP** | API : `default-src 'none'; frame-ancestors 'none'` (elle ne renvoie que du JSON). Documentation Swagger UI : CSP dédiée qui n'autorise que nos propres scripts, styles et images (aucun script externe ou inline, pas d'iframe). Client : balise `<meta>` dans `index.html` qui limite scripts, styles, images et requêtes aux sources autorisées. |
 | **Messages d'erreur** | Même réponse 401 pour un e-mail inconnu et un mauvais mot de passe : on ne révèle pas quels e-mails ont un compte. |
 | **Secrets** | Dans `.env`, ignoré par Git. Jamais dans le code ni dans `application.properties`. |
 | **Côté front** | Le `authGuard` redirige vers `/login` si aucune session n'est active (vérifiée via `GET /users/me` après un rechargement, le cookie étant illisible en JS). C'est un confort d'interface : la vraie protection des données reste le back. |
@@ -299,6 +320,7 @@ GitHub Actions lance les vérifications sur chaque **Pull Request** et après ch
 | [`ci-api.yml`](.github/workflows/ci-api.yml) | `api/`, `contracts/`, `shared/` | Tests et couverture JaCoCo (JDK 17), lint (Checkstyle) et formatage (Spotless) |
 | [`ci-client.yml`](.github/workflows/ci-client.yml) | `client/`, `contracts/`, `shared/` | Tests unitaires, tests d'intégration, couverture, lint et formatage, build, en parallèle |
 | [`ci-contract.yml`](.github/workflows/ci-contract.yml) | `contracts/`, `redocly.yaml` | Validation du contrat OpenAPI avec Redocly CLI (règles dans [`redocly.yaml`](redocly.yaml)) |
+| [`docs.yml`](.github/workflows/docs.yml) | `contracts/` (sur `main` uniquement) | Publication de la documentation Swagger UI sur GitHub Pages |
 
 La couverture est affichée dans le résumé de chaque exécution de la CI, et le rapport HTML complet est téléchargeable (onglet **Artifacts** : `coverage-api`, `coverage-client`). La CI échoue si la couverture passe sous **80 % des lignes** ou **70 % des branches**.
 
@@ -328,7 +350,7 @@ Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et
 - [ ] Notes côté front : page de détail et modification complète
 - [ ] Amélioration de l'interface
 - [ ] Tests end-to-end
-- [ ] Qualité de code : lint, formatage, couverture de tests
+- [x] Qualité de code : lint, formatage, couverture de tests (back et front, vérifiés par la CI)
 - [x] Documentation de l'API (Swagger UI sur `/api/docs`, à partir du contrat)
 - [ ] Conteneurisation complète (API + client + base) avec Docker Compose
 - [ ] `AGENTS.md`
