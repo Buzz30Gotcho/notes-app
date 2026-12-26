@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   test:
+    name: Tests et couverture
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -43,8 +44,28 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Run tests
-        run: ./mvnw --batch-mode test
+      # verify = tests + rapport de couverture JaCoCo + vérification du seuil (80 % lignes, 70 % branches)
+      - name: Run tests with coverage
+        run: ./mvnw --batch-mode verify
+
+      # Résumé de la couverture affiché sur la page de la CI
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            awk -F, 'NR>1 { lm+=$8; lc+=$9; bm+=$6; bc+=$7 }
+              END { printf "### Couverture du back (JaCoCo)\n\n| Lignes | Branches |\n| --- | --- |\n| %.1f %% | %.1f %% |\n",
+                    100*lc/(lm+lc), 100*bc/(bm+bc) }' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Rapport HTML téléchargeable depuis la page de la CI (onglet "Artifacts")
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-api
+          path: api/target/site/jacoco/
+          if-no-files-found: ignore
 
   # Qualité du code : formatage (Spotless) et lint (Checkstyle, règles dans api/checkstyle.xml).
   quality:

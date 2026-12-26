@@ -180,6 +180,7 @@ Fonctionnement :
 ```bash
 cd api
 ./mvnw test                 # tests
+./mvnw verify               # tests + couverture JaCoCo (rapport : target/site/jacoco/index.html, seuil 80 % lignes / 70 % branches)
 ./mvnw spotless:apply       # formate le code Java (palantir-java-format)
 ./mvnw spotless:check       # vérifie le formatage sans rien modifier (utilisé par la CI)
 ./mvnw checkstyle:check     # lint : imports inutilisés, blocs vides, nommage, equals/hashCode… (règles : api/checkstyle.xml)
@@ -204,6 +205,7 @@ cd client
 npm test                    # tous les tests (mode watch)
 npm run test:unit           # tests unitaires : les services (*.service.spec.ts)
 npm run test:integration    # tests d'intégration : composants + template + service, serveur HTTP simulé
+npm run test:coverage       # tous les tests + couverture (rapport : coverage/notes-front/index.html, seuil 80 % lignes / 70 % branches)
 npm run build               # build de production
 npm run lint                # ESLint : bugs probables, bonnes pratiques Angular, accessibilité des templates
 npm run format              # Prettier : formate tout le code
@@ -287,9 +289,16 @@ GitHub Actions lance les vérifications sur chaque **Pull Request** et après ch
 
 | Workflow | Déclenché si la PR / le merge modifie | Jobs |
 | --- | --- | --- |
-| [`ci-api.yml`](.github/workflows/ci-api.yml) | `api/`, `contracts/`, `shared/` | Tests Maven (JDK 17), lint (Checkstyle) et formatage (Spotless) |
-| [`ci-client.yml`](.github/workflows/ci-client.yml) | `client/`, `contracts/`, `shared/` | Tests unitaires, tests d'intégration, lint et formatage, build, en parallèle |
+| [`ci-api.yml`](.github/workflows/ci-api.yml) | `api/`, `contracts/`, `shared/` | Tests et couverture JaCoCo (JDK 17), lint (Checkstyle) et formatage (Spotless) |
+| [`ci-client.yml`](.github/workflows/ci-client.yml) | `client/`, `contracts/`, `shared/` | Tests unitaires, tests d'intégration, couverture, lint et formatage, build, en parallèle |
 | [`ci-contract.yml`](.github/workflows/ci-contract.yml) | `contracts/`, `redocly.yaml` | Validation du contrat OpenAPI avec Redocly CLI (règles dans [`redocly.yaml`](redocly.yaml)) |
+
+La couverture est affichée dans le résumé de chaque exécution de la CI, et le rapport HTML complet est téléchargeable (onglet **Artifacts** : `coverage-api`, `coverage-client`). La CI échoue si la couverture passe sous **80 % des lignes** ou **70 % des branches**.
+
+| Couverture actuelle | Lignes | Branches |
+| --- | --- | --- |
+| API (JaCoCo) | 94 % | 85 % |
+| Client (Vitest) | 94 % | 84 % |
 
 Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et annulation automatique d'une CI de PR devenue obsolète après un nouveau push (`concurrency`).
 
