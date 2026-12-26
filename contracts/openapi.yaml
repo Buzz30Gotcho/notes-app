@@ -189,6 +189,85 @@ paths:
                 $ref: '#/components/schemas/Error'
         '403':
           $ref: '#/components/responses/CsrfError'
+  /categories/{categoryId}:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        description: Identifiant de la catégorie
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [Catégories]
+      summary: Renommer une catégorie ou changer sa couleur
+      description: >
+        Remplace le nom et la couleur de la catégorie. Une couleur absente
+        retire la couleur actuelle.
+      operationId: updateCategory
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '200':
+          description: Catégorie modifiée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Cookie access_token manquant, invalide ou expiré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/CsrfError'
+        '404':
+          description: Catégorie introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [Catégories]
+      summary: Supprimer une catégorie
+      description: >
+        Les notes de cette catégorie ne sont pas supprimées : elles deviennent
+        des notes sans catégorie.
+      operationId: deleteCategory
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Catégorie supprimée
+        '401':
+          description: Cookie access_token manquant, invalide ou expiré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/CsrfError'
+        '404':
+          description: Catégorie introuvable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /notes:
     get:
       tags: [Notes]

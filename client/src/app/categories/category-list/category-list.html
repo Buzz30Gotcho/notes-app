@@ -9,6 +9,24 @@
         <li class="category">
           <span class="swatch" [style.background-color]="category.color ?? defaultColor"></span>
           <span class="category-name">{{ category.name }}</span>
+          <span class="actions">
+            <button
+              type="button"
+              class="edit"
+              [attr.aria-label]="'Modifier ' + category.name"
+              (click)="startEdit(category)"
+            >
+              Modifier
+            </button>
+            <button
+              type="button"
+              class="delete"
+              [attr.aria-label]="'Supprimer ' + category.name"
+              (click)="remove(category)"
+            >
+              Supprimer
+            </button>
+          </span>
         </li>
       } @empty {
         <li class="empty">Aucune catégorie pour le moment.</li>
@@ -17,7 +35,7 @@
   }
 
   <form [formGroup]="form" (ngSubmit)="submit()">
-    <h2>Nouvelle catégorie</h2>
+    <h2>{{ editingId() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h2>
 
     <label>
       Nom
@@ -40,8 +58,15 @@
     </fieldset>
 
     <button type="submit" class="submit" [disabled]="saving()">
-      {{ saving() ? 'Création…' : 'Créer la catégorie' }}
+      @if (editingId()) {
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+      } @else {
+        {{ saving() ? 'Création…' : 'Créer la catégorie' }}
+      }
     </button>
+    @if (editingId()) {
+      <button type="button" class="cancel" (click)="cancelEdit()">Annuler</button>
+    }
   </form>
 
   @if (errorMessage()) {
