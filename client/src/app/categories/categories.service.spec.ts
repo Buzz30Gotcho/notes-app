@@ -50,4 +50,31 @@ describe('CategoriesService', () => {
 
     expect(result).toEqual(created);
   });
+
+  it('updateCategory() should PUT /categories/{id} and return the updated category', () => {
+    const input = { name: 'Danse', color: '#8B5CF6' };
+    const updated = { id: '3', ...input };
+    let result: any;
+
+    service.updateCategory('3', input).subscribe((category) => (result = category));
+
+    const req = httpMock.expectOne(`${API_BASE_URL}/categories/3`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(input);
+    req.flush(updated);
+
+    expect(result).toEqual(updated);
+  });
+
+  it('deleteCategory() should DELETE /categories/{id}', () => {
+    let done = false;
+
+    service.deleteCategory('3').subscribe(() => (done = true));
+
+    const req = httpMock.expectOne(`${API_BASE_URL}/categories/3`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(done).toBe(true);
+  });
 });

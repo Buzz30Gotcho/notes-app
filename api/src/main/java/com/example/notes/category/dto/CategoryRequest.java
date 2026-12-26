@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 /**
- * Corps de la requête POST /categories.
+ * Corps des requêtes POST /categories et PUT /categories/{id}.
  * Correspond au schéma CategoryInput du contrat (openapi.yaml).
  * color est facultative : @Pattern laisse passer null, mais refuse toute
  * valeur qui n'est pas l'une des 6 couleurs de la palette.

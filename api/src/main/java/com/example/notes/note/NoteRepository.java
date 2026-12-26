@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -35,4 +36,12 @@ public interface NoteRepository extends JpaRepository<Note, String> {
             @Param("categoryId") String categoryId,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
+
+    /**
+     * Retire la catégorie de toutes les notes qui l'utilisent (avant de supprimer la catégorie).
+     * Une seule requête UPDATE en base, au lieu de charger chaque note.
+     */
+    @Modifying
+    @Query("update Note n set n.category = null where n.category.id = :categoryId")
+    int detachCategory(@Param("categoryId") String categoryId);
 }

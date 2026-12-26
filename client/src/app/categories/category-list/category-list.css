@@ -21,6 +21,30 @@
   gap: 0.5rem;
 }
 
+.category-name {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.actions button,
+.cancel {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  background: white;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.actions .delete {
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
 .swatch {
   width: 1rem;
   height: 1rem;

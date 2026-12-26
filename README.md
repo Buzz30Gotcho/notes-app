@@ -35,7 +35,7 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 | Inscription (nom affiché facultatif, e-mail, mot de passe) | ✅ | ✅ |
 | Connexion (JWT dans un cookie `HttpOnly`), connexion directe après inscription | ✅ | ✅ |
 | Profil de l'utilisateur connecté et déconnexion | ✅ | ✅ |
-| Catégories (liste, création avec couleur) | ✅ | ✅ |
+| Catégories (liste, création avec couleur, modification, suppression) | ✅ | ✅ |
 | Notes : création, liste, filtres (statut, catégorie, dates), suppression | ✅ | ✅ |
 | Notes : marquer comme terminée | ✅ | ✅ |
 | Notes : consultation détaillée et modification complète | ✅ | ⏳ |
@@ -72,7 +72,7 @@ notes-app/
 ├── client/               # Front : application Angular
 │   └── src/app/
 │       ├── auth/         # Pages login / register / profile, service, interceptor, guard
-│       ├── categories/   # Liste et création des catégories
+│       ├── categories/   # Liste, création, modification et suppression des catégories
 │       └── notes/        # Liste, création, filtres et suppression des notes
 ├── contracts/
 │   └── openapi.yaml      # Contrat de l'API : source de vérité pour le back ET le front
@@ -204,7 +204,7 @@ Les tests d'intégration démarrent l'application complète avec **MockMvc** et 
 | --- | --- |
 | `AuthControllerTest` | `POST /auth/register` (201, 400, 409), `POST /auth/login` (200, 400, 401), `POST /auth/logout` ; attributs du cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), aucun jeton dans le JSON ; CSRF : 403 sans jeton ou avec un mauvais jeton, 201 avec le bon |
 | `UserControllerTest` | `GET /users/me` : 200 avec un cookie valide, 401 sans cookie, avec un jeton invalide ou falsifié |
-| `CategoryControllerTest` | `GET` / `POST /categories` : création, validation, isolation entre utilisateurs |
+| `CategoryControllerTest` | `GET` / `POST` / `PUT` / `DELETE /categories` : création, modification, suppression (les notes restent, sans catégorie), validation, CSRF, isolation entre utilisateurs |
 | `NoteControllerTest` | CRUD `/notes`, filtres, statut par défaut, 404 sur la note d'un autre utilisateur |
 | `security/CsrfProtectionTest` | **CSRF** sur chaque route qui modifie des données : 403 sans jeton, avec un faux jeton, avec le cookie seul (attaque réelle) ou le header seul ; la donnée n'est **pas modifiée** après un refus ; succès avec le bon jeton ; les `GET` n'en demandent pas |
 | `security/XssProtectionTest` | **XSS** : un `<script>` est stocké et renvoyé tel quel en JSON (jamais en HTML), avec `nosniff` et une CSP stricte ; couleur de catégorie piégée refusée (400) ; JWT illisible en JS (`HttpOnly`) |
@@ -243,6 +243,8 @@ URL de base : `http://localhost:8087/api`. Toutes les erreurs suivent le format 
 | `GET` | `/users/me` | Profil de l'utilisateur connecté | Cookie | ✅ |
 | `GET` | `/categories` | Lister ses catégories | Cookie | ✅ |
 | `POST` | `/categories` | Créer une catégorie | Cookie + CSRF | ✅ |
+| `PUT` | `/categories/{id}` | Renommer une catégorie ou changer sa couleur | Cookie + CSRF | ✅ |
+| `DELETE` | `/categories/{id}` | Supprimer une catégorie (ses notes restent, sans catégorie) | Cookie + CSRF | ✅ |
 | `GET` | `/notes` | Lister et filtrer ses notes | Cookie | ✅ |
 | `POST` | `/notes` | Créer une note | Cookie + CSRF | ✅ |
 | `GET` | `/notes/{noteId}` | Consulter une note | Cookie | ✅ |

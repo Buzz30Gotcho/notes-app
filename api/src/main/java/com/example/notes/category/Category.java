@@ -48,4 +48,12 @@ public class Category {
     public User getUser() {
         return user;
     }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setColor(String color) {
+        this.color = color;
+    }
 }

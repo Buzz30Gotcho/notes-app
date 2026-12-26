@@ -22,4 +22,14 @@ export class CategoriesService {
   createCategory(input: CategoryInput): Observable<Category> {
     return this.http.post<Category>(`${this.baseUrl}/categories`, input);
   }
+
+  /** PUT /categories/{id} — renomme la catégorie et/ou change sa couleur. */
+  updateCategory(id: string, input: CategoryInput): Observable<Category> {
+    return this.http.put<Category>(`${this.baseUrl}/categories/${id}`, input);
+  }
+
+  /** DELETE /categories/{id} — supprime la catégorie (ses notes restent, sans catégorie). */
+  deleteCategory(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/categories/${id}`);
+  }
 }
