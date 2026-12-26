@@ -1,75 +1,86 @@
-<main class="categories">
-  <h1>Mes catégories</h1>
+<main class="page categories">
+  <div class="page-header">
+    <div>
+      <h1>Mes catégories</h1>
+      <p class="subtitle">Classez vos notes par thème.</p>
+    </div>
+  </div>
 
-  @if (loadError()) {
-    <p class="error load-error">{{ loadError() }}</p>
-  } @else {
-    <ul class="category-list">
-      @for (category of categories(); track category.id) {
-        <li class="category">
-          <span class="swatch" [style.background-color]="category.color ?? defaultColor"></span>
-          <span class="category-name">{{ category.name }}</span>
-          <span class="actions">
-            <button
-              type="button"
-              class="edit"
-              [attr.aria-label]="'Modifier ' + category.name"
-              (click)="startEdit(category)"
-            >
-              Modifier
-            </button>
-            <button
-              type="button"
-              class="delete"
-              [attr.aria-label]="'Supprimer ' + category.name"
-              (click)="remove(category)"
-            >
-              Supprimer
-            </button>
-          </span>
-        </li>
-      } @empty {
-        <li class="empty">Aucune catégorie pour le moment.</li>
-      }
-    </ul>
-  }
-
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <h2>{{ editingId() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h2>
-
-    <label>
-      Nom
-      <input type="text" formControlName="name" placeholder="Sport, Travail…" />
-    </label>
-
-    <fieldset class="palette">
-      <legend>Couleur (facultative)</legend>
-      @for (color of colors; track color.value) {
-        <button
-          type="button"
-          class="color-option"
-          [class.selected]="form.controls.color.value === color.value"
-          [style.background-color]="color.value"
-          [attr.aria-label]="color.label"
-          [attr.aria-pressed]="form.controls.color.value === color.value"
-          (click)="selectColor(color.value)"
-        ></button>
-      }
-    </fieldset>
-
-    <button type="submit" class="submit" [disabled]="saving()">
-      @if (editingId()) {
-        {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+  <div class="layout">
+    <section class="card list-card">
+      @if (loadError()) {
+        <p class="alert alert-error error load-error">{{ loadError() }}</p>
       } @else {
-        {{ saving() ? 'Création…' : 'Créer la catégorie' }}
+        <ul class="category-list">
+          @for (category of categories(); track category.id) {
+            <li class="category" [class.editing]="editingId() === category.id">
+              <span class="swatch" [style.background-color]="category.color ?? defaultColor"></span>
+              <span class="category-name">{{ category.name }}</span>
+              <span class="actions">
+                <button
+                  type="button"
+                  class="btn btn-sm edit"
+                  [attr.aria-label]="'Modifier ' + category.name"
+                  (click)="startEdit(category)"
+                >
+                  Modifier
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger delete"
+                  [attr.aria-label]="'Supprimer ' + category.name"
+                  (click)="remove(category)"
+                >
+                  Supprimer
+                </button>
+              </span>
+            </li>
+          } @empty {
+            <li class="empty muted">Aucune catégorie pour le moment.</li>
+          }
+        </ul>
       }
-    </button>
-    @if (editingId()) {
-      <button type="button" class="cancel" (click)="cancelEdit()">Annuler</button>
-    }
-  </form>
+    </section>
 
-  @if (errorMessage()) {
-    <p class="error form-error">{{ errorMessage() }}</p>
-  }
+    <form class="card form" [formGroup]="form" (ngSubmit)="submit()">
+      <h2>{{ editingId() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h2>
+
+      <label class="field">
+        Nom
+        <input type="text" formControlName="name" placeholder="Sport, Travail…" />
+      </label>
+
+      <fieldset class="palette">
+        <legend>Couleur (facultative)</legend>
+        @for (color of colors; track color.value) {
+          <button
+            type="button"
+            class="color-option"
+            [class.selected]="form.controls.color.value === color.value"
+            [style.background-color]="color.value"
+            [attr.aria-label]="color.label"
+            [attr.aria-pressed]="form.controls.color.value === color.value"
+            (click)="selectColor(color.value)"
+          ></button>
+        }
+      </fieldset>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary submit" [disabled]="saving()">
+          @if (editingId()) {
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          } @else {
+            {{ saving() ? 'Création…' : 'Créer la catégorie' }}
+          }
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn cancel" (click)="cancelEdit()">Annuler</button>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <p class="alert alert-error error form-error">{{ errorMessage() }}</p>
+      }
+    </form>
+  </div>
 </main>

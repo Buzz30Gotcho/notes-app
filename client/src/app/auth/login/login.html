@@ -1,25 +1,26 @@
-<main class="login">
-  <h1>Se connecter</h1>
+<main class="auth-page">
+  <div class="card auth-card">
+    <div class="auth-brand">📝 Notes</div>
+    <h1>Se connecter</h1>
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <label>
-      E-mail
-      <input type="email" formControlName="email" autocomplete="email" />
-    </label>
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+      <label class="field">
+        E-mail
+        <input type="email" formControlName="email" autocomplete="email" />
+      </label>
+      <label class="field">
+        Mot de passe
+        <input type="password" formControlName="password" autocomplete="current-password" />
+      </label>
+      <button type="submit" class="btn btn-primary" [disabled]="loading()">
+        {{ loading() ? 'Connexion…' : 'Se connecter' }}
+      </button>
+    </form>
 
-    <label>
-      Mot de passe
-      <input type="password" formControlName="password" autocomplete="current-password" />
-    </label>
+    @if (errorMessage()) {
+      <p class="alert alert-error error">{{ errorMessage() }}</p>
+    }
 
-    <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Connexion…' : 'Se connecter' }}
-    </button>
-  </form>
-
-  @if (errorMessage()) {
-    <p class="error">{{ errorMessage() }}</p>
-  }
-
-  <p>Pas encore de compte ? <a routerLink="/register">Créer un compte</a></p>
+    <p class="auth-footer">Pas encore de compte ? <a routerLink="/register">Créer un compte</a></p>
+  </div>
 </main>

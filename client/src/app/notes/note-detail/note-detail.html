@@ -1,0 +1,110 @@
+<main class="page note-detail">
+  <a class="back" routerLink="/notes">← Retour aux notes</a>
+
+  @if (loadError()) {
+    <p class="alert alert-error error load-error">{{ loadError() }}</p>
+  } @else if (note(); as note) {
+    @if (successMessage()) {
+      <p class="alert alert-success success">{{ successMessage() }}</p>
+    }
+    @if (actionError()) {
+      <p class="alert alert-error error action-error">{{ actionError() }}</p>
+    }
+
+    @if (!editing()) {
+      <!-- Mode lecture -->
+      <article class="card view">
+        <header class="view-header">
+          <h1 class="title">{{ note.title }}</h1>
+          <span class="badge status-{{ note.status }}">{{ statusLabels[note.status] }}</span>
+        </header>
+
+        <p class="meta">
+          @if (note.date) {
+            <span>📅 {{ note.date | date: 'dd/MM/yyyy' }}</span>
+          }
+          @if (category(); as category) {
+            <span class="category-tag">
+              <span class="swatch" [style.background-color]="category.color ?? defaultColor"></span>
+              {{ category.name }}
+            </span>
+          }
+        </p>
+
+        @if (note.content) {
+          <p class="body">{{ note.content }}</p>
+        } @else {
+          <p class="body muted">Pas de contenu.</p>
+        }
+
+        <footer class="view-footer">
+          <p class="timestamps muted">
+            Créée le {{ note.createdAt | date: 'dd/MM/yyyy à HH:mm' }} · modifiée le
+            {{ note.updatedAt | date: 'dd/MM/yyyy à HH:mm' }}
+          </p>
+          <div class="actions">
+            <button type="button" class="btn btn-danger delete" (click)="remove()">
+              Supprimer
+            </button>
+            <button type="button" class="btn btn-primary edit" (click)="startEdit()">
+              Modifier
+            </button>
+          </div>
+        </footer>
+      </article>
+    } @else {
+      <!-- Mode édition -->
+      <form class="card form edit-form" [formGroup]="form" (ngSubmit)="save()">
+        <h1>Modifier la note</h1>
+
+        <label class="field">
+          Titre
+          <input type="text" formControlName="title" />
+        </label>
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <p class="field-error">Le titre est obligatoire.</p>
+        }
+
+        <label class="field">
+          Contenu
+          <textarea formControlName="content" rows="8"></textarea>
+        </label>
+
+        <div class="form-row">
+          <label class="field">
+            Statut
+            <select formControlName="status">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabels[status] }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            Date (facultative)
+            <input type="date" formControlName="date" />
+          </label>
+
+          <label class="field">
+            Catégorie (facultative)
+            <select formControlName="categoryId">
+              <option value="">Aucune</option>
+              @for (category of categories(); track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn cancel" (click)="cancelEdit()">Annuler</button>
+          <button type="submit" class="btn btn-primary save" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+      </form>
+    }
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+</main>

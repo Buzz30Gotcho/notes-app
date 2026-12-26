@@ -1,35 +1,20 @@
 .profile {
-  max-width: 24rem;
-  margin: 2rem auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  max-width: 32rem;
 }
 
-dl {
+.details {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.5rem 1rem;
-  margin: 0;
+  grid-template-columns: max-content 1fr;
+  gap: 0.6rem 1.5rem;
+  margin: 0 0 1.25rem;
 }
 
 dt {
-  font-weight: 600;
+  color: var(--muted);
 }
 
 dd {
   margin: 0;
-}
-
-button {
-  padding: 0.6rem;
-  border: none;
-  border-radius: 0.375rem;
-  background: #4f46e5;
-  color: white;
-  cursor: pointer;
-}
-
-.error {
-  color: #b91c1c;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
