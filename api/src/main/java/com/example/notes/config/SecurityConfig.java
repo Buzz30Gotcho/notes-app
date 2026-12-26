@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -33,7 +34,31 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 @Configuration
 public class SecurityConfig {
 
+    /** Pages de la documentation (Swagger UI) et contrat OpenAPI. */
+    static final String[] DOCS_PATHS = {"/docs", "/docs/**", "/swagger-ui/**", "/v3/api-docs/**", "/openapi.yaml"};
+
+    /**
+     * Documentation de l'API (Swagger UI), lue avant la chaîne principale.
+     * Pages publiques en lecture seule. La CSP de l'API ("default-src 'none'") bloquerait
+     * Swagger UI : on autorise ici uniquement NOS propres scripts, styles et images
+     * (toujours aucun script externe ni inline, pas d'iframe).
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain docsSecurityFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher(DOCS_PATHS)
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .csrf(csrf -> csrf.disable()) // pages en lecture seule (GET uniquement)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers.contentSecurityPolicy(csp ->
+                        csp.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                + "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+                                + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")));
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService) throws Exception {
         // Cookie XSRF-TOKEN lisible en JS (HttpOnly=false) pour que le front puisse le recopier
         CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();

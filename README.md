@@ -196,6 +196,7 @@ Les tests d'intégration démarrent l'application complète avec **MockMvc** et 
 | `NoteControllerTest` | CRUD `/notes`, filtres, statut par défaut, 404 sur la note d'un autre utilisateur |
 | `security/CsrfProtectionTest` | **CSRF** sur chaque route qui modifie des données : 403 sans jeton, avec un faux jeton, avec le cookie seul (attaque réelle) ou le header seul ; la donnée n'est **pas modifiée** après un refus ; succès avec le bon jeton ; les `GET` n'en demandent pas |
 | `security/XssProtectionTest` | **XSS** : un `<script>` est stocké et renvoyé tel quel en JSON (jamais en HTML), avec `nosniff` et une CSP stricte ; couleur de catégorie piégée refusée (400) ; JWT illisible en JS (`HttpOnly`) |
+| `docs/ApiDocumentationTest` | Swagger UI et contrat accessibles sans connexion, Swagger UI pointe vers le contrat, CSP de la doc et CSP stricte de l'API conservée |
 | `SecurityHeadersTest` | En-têtes de sécurité (CSP, `X-Frame-Options`, `X-Content-Type-Options`) et CORS (dont `Allow-Credentials`) |
 
 ### Tests du client
@@ -238,7 +239,13 @@ URL de base : `http://localhost:8087/api`. Toutes les erreurs suivent le format 
 
 **Cookie** : le cookie `access_token` (JWT) est envoyé automatiquement par le navigateur. **CSRF** : le header `X-XSRF-TOKEN` doit contenir la valeur du cookie `XSRF-TOKEN`, sinon **403**.
 
-Le détail des données et des codes de réponse est dans [`contracts/openapi.yaml`](contracts/openapi.yaml).
+### Documentation interactive (Swagger UI)
+
+Une fois l'API lancée : **<http://localhost:8087/api/docs>**
+
+- Affiche **le contrat lui-même** ([`contracts/openapi.yaml`](contracts/openapi.yaml), copié dans l'API à la compilation et servi sur `/api/openapi.yaml`) : la documentation ne peut pas diverger du contrat (approche contract-first).
+- Bouton **Try it out** pour tester les routes depuis le navigateur : appeler d'abord `POST /auth/login` (le cookie est posé), puis les autres routes. Swagger UI recopie automatiquement le cookie `XSRF-TOKEN` dans le header `X-XSRF-TOKEN`.
+- Pages publiques avec leur propre CSP (uniquement nos scripts et styles) ; la CSP stricte des routes de l'API reste inchangée (testé dans `ApiDocumentationTest`).
 
 ### Exemple
 
@@ -322,7 +329,7 @@ Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et
 - [ ] Amélioration de l'interface
 - [ ] Tests end-to-end
 - [ ] Qualité de code : lint, formatage, couverture de tests
-- [ ] Documentation de l'API en ligne (Swagger UI)
+- [x] Documentation de l'API (Swagger UI sur `/api/docs`, à partir du contrat)
 - [ ] Conteneurisation complète (API + client + base) avec Docker Compose
 - [ ] `AGENTS.md`
 - [ ] Déploiement en ligne (URLs de production dans la CSP et le CORS)
