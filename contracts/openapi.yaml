@@ -133,6 +133,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    patch:
+      tags: [Authentification]
+      summary: Modifier le profil connecté
+      operationId: updateCurrentUser
+      security:
+        - cookieAuth: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profil modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Cookie access_token manquant, invalide ou expiré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/CsrfError'
   /categories:
     get:
       tags: [Catégories]
@@ -486,6 +520,17 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    UpdateProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          nullable: true
+          maxLength: 50
+          description: >-
+            Nouveau nom affiché, libre (pseudo, prénom, nom complet…).
+            null ou chaîne vide pour retirer le nom affiché.
+          example: Camille Dupont
     RegisterRequest:
       type: object
       required:

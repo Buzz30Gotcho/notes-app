@@ -1,6 +1,8 @@
 package com.example.notes.auth;
 
+import static com.example.notes.CsrfTestUtils.xsrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -15,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * Tests de l'endpoint GET /users/me (route protégée par JWT).
+ * Tests des endpoints GET et PATCH /users/me (routes protégées par JWT).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -77,5 +79,73 @@ class UserControllerTest {
 
         mockMvc.perform(get("/users/me").cookie(new Cookie(AuthCookieService.COOKIE_NAME, token.getValue() + "abc")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updateMe_returns200_andChangesDisplayName() throws Exception {
+        Cookie token = registerAndGetToken("profile.update@example.com");
+        mockMvc.perform(patch("/users/me")
+                        .with(xsrf())
+                        .cookie(token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        { "displayName": "Alex" }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Alex"));
+    }
+
+    @Test
+    void updateMe_removesDisplayName_whenNull() throws Exception {
+        // L'utilisateur s'appelle "Camille" à l'inscription : null retire ce nom.
+        Cookie token = registerAndGetToken("profile.null@example.com");
+        mockMvc.perform(patch("/users/me")
+                        .with(xsrf())
+                        .cookie(token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        { "displayName": null }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").doesNotExist());
+
+        // Le changement est bien enregistré en base.
+        mockMvc.perform(get("/users/me").cookie(token))
+                .andExpect(jsonPath("$.displayName").doesNotExist());
+    }
+
+    @Test
+    void updateMe_returns400_whenTooLong() throws Exception {
+        Cookie token = registerAndGetToken("profile.long@example.com");
+        mockMvc.perform(patch("/users/me")
+                        .with(xsrf())
+                        .cookie(token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        { "displayName": "%s" }
+                        """
+                                .formatted("a".repeat(51))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+
+        // Le nom n'a pas changé.
+        mockMvc.perform(get("/users/me").cookie(token))
+                .andExpect(jsonPath("$.displayName").value("Camille"));
+    }
+
+    @Test
+    void updateMe_returns403_withoutCsrf() throws Exception {
+        // Sans le jeton CSRF, la modification est refusée (protection contre les requêtes forgées).
+        Cookie token = registerAndGetToken("profile.csrf@example.com");
+        mockMvc.perform(patch("/users/me")
+                        .cookie(token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        { "displayName": "Pirate" }
+                        """))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/users/me").cookie(token))
+                .andExpect(jsonPath("$.displayName").value("Camille"));
     }
 }

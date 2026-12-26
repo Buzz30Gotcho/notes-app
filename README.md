@@ -203,7 +203,7 @@ Les tests d'intégration démarrent l'application complète avec **MockMvc** et 
 | Fichier | Ce qui est testé |
 | --- | --- |
 | `AuthControllerTest` | `POST /auth/register` (201, 400, 409), `POST /auth/login` (200, 400, 401), `POST /auth/logout` ; attributs du cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), aucun jeton dans le JSON ; CSRF : 403 sans jeton ou avec un mauvais jeton, 201 avec le bon |
-| `UserControllerTest` | `GET /users/me` : 200 avec un cookie valide, 401 sans cookie, avec un jeton invalide ou falsifié |
+| `UserControllerTest` | `GET /users/me` : 200 avec un cookie valide, 401 sans cookie, avec un jeton invalide ou falsifié ; `PATCH /users/me` : modification et retrait du nom affiché, 400 si trop long, 403 sans CSRF |
 | `CategoryControllerTest` | `GET` / `POST` / `PUT` / `DELETE /categories` : création, modification, suppression (les notes restent, sans catégorie), validation, CSRF, isolation entre utilisateurs |
 | `NoteControllerTest` | CRUD `/notes`, filtres, statut par défaut, 404 sur la note d'un autre utilisateur |
 | `security/CsrfProtectionTest` | **CSRF** sur chaque route qui modifie des données : 403 sans jeton, avec un faux jeton, avec le cookie seul (attaque réelle) ou le header seul ; la donnée n'est **pas modifiée** après un refus ; succès avec le bon jeton ; les `GET` n'en demandent pas |
@@ -241,6 +241,7 @@ URL de base : `http://localhost:8087/api`. Toutes les erreurs suivent le format 
 | `POST` | `/auth/login` | Se connecter (pose le cookie `access_token`) | — | ✅ |
 | `POST` | `/auth/logout` | Se déconnecter (supprime le cookie) | CSRF | ✅ |
 | `GET` | `/users/me` | Profil de l'utilisateur connecté | Cookie | ✅ |
+| `PATCH` | `/users/me` | Modifier son nom affiché (`null` pour le retirer) | Cookie + CSRF | ✅ |
 | `GET` | `/categories` | Lister ses catégories | Cookie | ✅ |
 | `POST` | `/categories` | Créer une catégorie | Cookie + CSRF | ✅ |
 | `PUT` | `/categories/{id}` | Renommer une catégorie ou changer sa couleur | Cookie + CSRF | ✅ |

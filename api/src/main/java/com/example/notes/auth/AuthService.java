@@ -2,6 +2,7 @@ package com.example.notes.auth;
 
 import com.example.notes.auth.dto.LoginRequest;
 import com.example.notes.auth.dto.RegisterRequest;
+import com.example.notes.auth.dto.UpdateProfileRequest;
 import com.example.notes.auth.dto.UserResponse;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -63,5 +64,12 @@ public class AuthService {
 
     private UserResponse toUserResponse(User user) {
         return new UserResponse(user.getId(), user.getDisplayName(), user.getEmail());
+    }
+
+    public UserResponse updateCurrentUser(String userId, UpdateProfileRequest request) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new InvalidCredentialsException());
+        user.setDisplayName(normalizeDisplayName(request.displayName()));
+        userRepository.save(user);
+        return toUserResponse(user);
     }
 }
