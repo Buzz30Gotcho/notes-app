@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../../api.config';
 import { Note } from '../notes.models';
@@ -27,7 +28,7 @@ describe('NoteList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [NoteList],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
@@ -117,9 +118,39 @@ describe('NoteList', () => {
 
   // ---------- Création ----------
 
+  /** Clique sur « + Nouvelle note » pour ouvrir le formulaire. */
+  function openForm(fixture: ReturnType<typeof createWith>) {
+    fixture.nativeElement.querySelector('.new-note').click();
+    fixture.detectChanges();
+  }
+
+  it('should hide the creation form until « + Nouvelle note » is clicked', () => {
+    const fixture = createWith([]);
+    expect(fixture.nativeElement.querySelector('.create-form')).toBeNull();
+
+    openForm(fixture);
+
+    expect(fixture.nativeElement.querySelector('.create-form')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.new-note')).toBeNull();
+  });
+
+  it('should close and empty the form when clicking « Annuler »', () => {
+    const fixture = createWith([]);
+    const component = fixture.componentInstance as any;
+    openForm(fixture);
+    component.form.controls.title.setValue('Brouillon');
+
+    fixture.nativeElement.querySelector('.cancel').click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.create-form')).toBeNull();
+    expect(component.form.controls.title.value).toBe('');
+  });
+
   it('should create a note with only the filled fields, then reload the list', () => {
     const fixture = createWith([], [{ id: 'c1', name: 'Sport' }]);
     const component = fixture.componentInstance as any; // accès au formulaire (protected)
+    openForm(fixture);
 
     component.form.setValue({
       title: ' Footing ',
@@ -141,11 +172,14 @@ describe('NoteList', () => {
       .flush([makeNote()]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Footing');
+    // Le formulaire se referme après la création.
+    expect(fixture.nativeElement.querySelector('.create-form')).toBeNull();
   });
 
   it('should not call the API when the title is empty', () => {
     const fixture = createWith([]);
     const component = fixture.componentInstance as any;
+    openForm(fixture);
 
     component.form.setValue({ title: '   ', content: '', date: '', categoryId: '' });
     component.submit();
@@ -158,6 +192,7 @@ describe('NoteList', () => {
   it('should show the API message when the category is not found (404)', () => {
     const fixture = createWith([]);
     const component = fixture.componentInstance as any;
+    openForm(fixture);
 
     component.form.setValue({ title: 'Footing', content: '', date: '', categoryId: 'c-inconnue' });
     component.submit();

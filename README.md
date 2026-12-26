@@ -38,7 +38,7 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 | Catégories (liste, création avec couleur, modification, suppression) | ✅ | ✅ |
 | Notes : création, liste, filtres (statut, catégorie, dates), suppression | ✅ | ✅ |
 | Notes : marquer comme terminée | ✅ | ✅ |
-| Notes : consultation détaillée et modification complète | ✅ | ⏳ |
+| Notes : consultation détaillée et modification complète | ✅ | ✅ |
 
 ✅ fait · ⏳ à venir
 
@@ -156,7 +156,7 @@ npm install
 npm start
 ```
 
-L'application est disponible sur **<http://localhost:4200>**. Pages : `/register`, `/login`, et les pages protégées `/notes` (accueil), `/categories`, `/profile`.
+L'application est disponible sur **<http://localhost:4200>**. Pages : `/register`, `/login`, et les pages protégées `/notes` (accueil), `/notes/:id` (détail et modification d'une note), `/categories`, `/profile`.
 
 > L'ordre compte : **base → API → client**. Sans base, l'API ne démarre pas ; sans API, le client affiche « Impossible de joindre le serveur ».
 
@@ -349,8 +349,8 @@ Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et
 - [x] Sécurité : Spring Security, CORS, CSP, JWT en cookie `HttpOnly`, protection CSRF, XSS
 - [x] Tests d'intégration back et front, CI GitHub Actions
 - [x] Catégories et notes côté API et côté front
-- [ ] Notes côté front : page de détail et modification complète
-- [ ] Amélioration de l'interface
+- [x] Notes côté front : page de détail et modification complète
+- [x] Amélioration de l'interface (design commun beige / marron, pages responsives)
 - [ ] Tests end-to-end
 - [x] Qualité de code : lint, formatage, couverture de tests (back et front, vérifiés par la CI)
 - [x] Documentation de l'API (Swagger UI sur `/api/docs`, à partir du contrat)

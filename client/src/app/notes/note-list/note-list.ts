@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { ApiError } from '../../auth/auth.models';
 import { Category, DEFAULT_CATEGORY_COLOR } from '../../categories/categories.models';
@@ -14,11 +15,13 @@ import { NotesService } from '../notes.service';
  * Page "Mes notes" :
  * - liste des notes (GET /notes) avec filtres statut / catégorie / période ;
  * - case "Fait" (PATCH status completed <-> active) ;
- * - création (POST /notes) et suppression (DELETE /notes/{id}).
+ * - création (POST /notes), dans un formulaire ouvert par le bouton « + Nouvelle note »,
+ *   et suppression (DELETE /notes/{id}) ;
+ * - clic sur une note : page de détail /notes/{id} pour la lire et la modifier.
  */
 @Component({
   selector: 'app-note-list',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './note-list.html',
   styleUrl: './note-list.css',
 })
@@ -38,6 +41,8 @@ export class NoteList implements OnInit {
   protected readonly actionError = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly saving = signal(false);
+  /** Formulaire de création ouvert ou fermé (fermé par défaut : la liste prend toute la place). */
+  protected readonly showForm = signal(false);
 
   /**
    * Dictionnaire id -> catégorie, recalculé automatiquement quand la liste change.
@@ -111,6 +116,18 @@ export class NoteList implements OnInit {
     return note.categoryId ? this.categoriesById().get(note.categoryId) : undefined;
   }
 
+  /** Bouton « + Nouvelle note » : ouvre le formulaire. */
+  protected openForm(): void {
+    this.showForm.set(true);
+  }
+
+  /** Bouton « Annuler » : ferme et vide le formulaire. */
+  protected closeForm(): void {
+    this.showForm.set(false);
+    this.formError.set(null);
+    this.form.reset();
+  }
+
   /** Création : on n'envoie que les champs facultatifs remplis (le back met "active" par défaut). */
   protected submit(): void {
     this.formError.set(null);
@@ -133,7 +150,7 @@ export class NoteList implements OnInit {
     this.notesService.createNote(input).subscribe({
       next: () => {
         this.saving.set(false);
-        this.form.reset();
+        this.closeForm();
         this.loadNotes(); // recharge en respectant les filtres actifs
       },
       error: (err: HttpErrorResponse) => {

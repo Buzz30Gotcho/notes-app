@@ -1,19 +1,21 @@
-<main class="profile">
-  <h1>Mon profil</h1>
+<main class="page profile">
+  <div class="page-header">
+    <h1>Mon profil</h1>
+  </div>
 
   @if (user(); as user) {
-    <dl>
-      <dt>Nom affiché</dt>
-      <dd>{{ user.displayName ?? 'Non renseigné' }}</dd>
-
-      <dt>E-mail</dt>
-      <dd>{{ user.email }}</dd>
-    </dl>
-
-    <button type="button" (click)="logout()">Se déconnecter</button>
+    <section class="card">
+      <dl class="details">
+        <dt>Nom affiché</dt>
+        <dd>{{ user.displayName ?? 'Non renseigné' }}</dd>
+        <dt>E-mail</dt>
+        <dd>{{ user.email }}</dd>
+      </dl>
+      <button type="button" class="btn btn-danger" (click)="logout()">Se déconnecter</button>
+    </section>
   } @else if (errorMessage()) {
-    <p class="error">{{ errorMessage() }}</p>
+    <p class="alert alert-error error">{{ errorMessage() }}</p>
   } @else {
-    <p>Chargement…</p>
+    <p class="muted">Chargement…</p>
   }
 </main>
