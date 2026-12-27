@@ -50,6 +50,16 @@ describe('AuthService', () => {
     req.flush({ id: '1', displayName: 'Camille', email: 'camille@example.com' });
   });
 
+  it('updateProfile() should PATCH /users/me and update currentUser', () => {
+    service.updateProfile({ displayName: 'Alex' }).subscribe();
+
+    const req = httpMock.expectOne(`${API_BASE_URL}/users/me`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ displayName: 'Alex' });
+    req.flush({ id: '1', displayName: 'Alex', email: 'camille@example.com' });
+    expect(service.currentUser()?.displayName).toBe('Alex');
+  });
+
   it('should remember the user after login (the JWT stays in the HttpOnly cookie)', () => {
     expect(service.isLoggedIn()).toBe(false);
 
