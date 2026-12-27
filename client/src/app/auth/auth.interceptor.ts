@@ -22,14 +22,14 @@ export function readCookie(name: string): string | null {
 
 /**
  * Pour chaque requête vers NOTRE API :
- * 1. withCredentials: true -> le navigateur envoie les cookies (access_token, XSRF-TOKEN)
- *    alors que le front (localhost:4200) et l'API (localhost:8087) n'ont pas la même origine ;
+ * 1. withCredentials: true -> le navigateur envoie les cookies (access_token, XSRF-TOKEN),
+ *    même si un jour l'API est appelée depuis une autre origine ;
  * 2. pour POST/PATCH/DELETE, recopie le cookie XSRF-TOKEN dans le header X-XSRF-TOKEN
  *    (protection CSRF : un autre site ne peut pas lire ce cookie, donc pas fabriquer le header) ;
  * 3. sur une réponse 401 (cookie expiré ou absent), oublie l'utilisateur et renvoie vers /login.
  *
- * NB : Angular a un mécanisme XSRF intégré, mais il ignore les URL absolues
- * (http://localhost:8087/...). D'où cet interceptor.
+ * NB : Angular a aussi un mécanisme XSRF intégré (même cookie, même header) ; cet
+ * interceptor le rend explicite et ajoute la gestion du 401.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // Requête vers un autre site : on ne touche à rien (jamais de cookie ni de jeton).
