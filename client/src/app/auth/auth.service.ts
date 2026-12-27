@@ -3,7 +3,13 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 
 import { API_BASE_URL } from '../api.config';
-import { AuthResponse, LoginRequest, RegisterRequest, UserResponse } from './auth.models';
+import {
+  AuthResponse,
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+  UserResponse,
+} from './auth.models';
 
 /**
  * Appels à la partie Authentification de l'API + état "qui est connecté".
@@ -41,6 +47,12 @@ export class AuthService {
   me(): Observable<UserResponse> {
     return this.http
       .get<UserResponse>(`${this.baseUrl}/users/me`)
+      .pipe(tap((user) => this.currentUser.set(user)));
+  }
+
+  updateProfile(input: UpdateProfileRequest): Observable<UserResponse> {
+    return this.http
+      .patch<UserResponse>(`${this.baseUrl}/users/me`, input)
       .pipe(tap((user) => this.currentUser.set(user)));
   }
 

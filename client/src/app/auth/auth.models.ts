@@ -37,3 +37,7 @@ export const SERVER_UNREACHABLE =
 export interface ApiError {
   message: string;
 }
+
+export interface UpdateProfileRequest {
+  displayName: string | null;
+}
