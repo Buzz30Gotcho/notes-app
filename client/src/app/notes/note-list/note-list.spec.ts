@@ -72,6 +72,18 @@ describe('NoteList', () => {
     expect(text).toContain('Sport');
   });
 
+  it('should show « En retard » only on unfinished notes with a past date', () => {
+    const fixture = createWith([
+      makeNote({ id: 'n1', title: 'Vieille', date: '2000-01-01', status: 'active' }),
+      makeNote({ id: 'n2', title: 'Faite', date: '2000-01-01', status: 'completed' }),
+      makeNote({ id: 'n3', title: 'Future', date: '2999-01-01', status: 'active' }),
+    ]);
+
+    const badges = fixture.nativeElement.querySelectorAll('.status-overdue');
+    expect(badges.length).toBe(1);
+    expect(badges[0].closest('.note').textContent).toContain('Vieille');
+  });
+
   it('should show a message when there is no note', () => {
     const fixture = createWith([]);
 

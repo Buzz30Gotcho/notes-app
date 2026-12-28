@@ -31,3 +31,23 @@ export interface NoteFilters {
   from?: string;
   to?: string;
 }
+
+/** Date du jour au format AAAA-MM-JJ, en heure locale (même format que Note.date). */
+export function todayIso(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Une note est « en retard » si elle a une date déjà passée (avant aujourd'hui)
+ * et n'est pas finie (brouillon ou en cours). Les dates AAAA-MM-JJ se comparent
+ * comme du texte : '2026-12-01' < '2026-12-28'.
+ */
+export function isOverdue(
+  note: Pick<Note, 'date' | 'status'>,
+  today: string = todayIso(),
+): boolean {
+  const unfinished = note.status === 'draft' || note.status === 'active';
+  return unfinished && !!note.date && note.date < today;
+}

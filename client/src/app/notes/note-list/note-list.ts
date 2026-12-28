@@ -8,7 +8,14 @@ import { RouterLink } from '@angular/router';
 import { ApiError } from '../../auth/auth.models';
 import { Category, DEFAULT_CATEGORY_COLOR } from '../../categories/categories.models';
 import { CategoriesService } from '../../categories/categories.service';
-import { NOTE_STATUS_LABELS, Note, NoteFilters, NoteInput, NoteStatus } from '../notes.models';
+import {
+  NOTE_STATUS_LABELS,
+  Note,
+  NoteFilters,
+  NoteInput,
+  NoteStatus,
+  isOverdue,
+} from '../notes.models';
 import { NotesService } from '../notes.service';
 
 /**
@@ -34,6 +41,8 @@ export class NoteList implements OnInit {
   protected readonly statusLabels = NOTE_STATUS_LABELS;
   protected readonly statuses = Object.keys(NOTE_STATUS_LABELS) as NoteStatus[];
   protected readonly defaultColor = DEFAULT_CATEGORY_COLOR;
+  /** Badge « En retard » : date passée et note pas finie. */
+  protected readonly isOverdue = isOverdue;
 
   protected readonly notes = signal<Note[]>([]);
   protected readonly categories = signal<Category[]>([]);
