@@ -1,0 +1,13 @@
+# Secrets : ne JAMAIS les mettre dans une image
+.env
+
+# Dépendances et fichiers générés (ils sont recréés pendant le build)
+**/node_modules
+**/target
+**/dist
+**/coverage
+**/.angular
+
+# Inutile dans l'image
+.git
+ssd

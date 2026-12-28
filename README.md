@@ -8,7 +8,7 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 
 **Documentation de l'API en ligne (sans rien installer)** : <https://buzz30gotcho.github.io/notes-app/>
 
-**Accès rapide (en local, une fois lancé)** : application <http://localhost:4200> · documentation de l'API (Swagger UI) <http://localhost:8087/api/docs> · contrat brut <http://localhost:8087/api/openapi.yaml>
+**Accès rapide (en local, une fois lancé)** : avec Docker <http://localhost:8088> · en mode dev <http://localhost:4200> · documentation de l'API (Swagger UI) <http://localhost:8087/api/docs> · contrat brut <http://localhost:8087/api/openapi.yaml>
 
 ---
 
@@ -62,21 +62,22 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 
 ```text
 notes-app/
-├── api/                  # Back : API REST Spring Boot
+├── api/                  # Back : API REST Spring Boot (+ Dockerfile)
 │   └── src/main/java/com/example/notes/
 │       ├── auth/         # Inscription, connexion, déconnexion, JWT + cookie, utilisateur
 │       ├── category/     # Catégories de l'utilisateur
 │       ├── note/         # Notes (CRUD, filtres, statut)
 │       ├── common/       # Gestion globale des erreurs -> réponses { "message": ... }
 │       └── config/       # Sécurité (Spring Security, CSRF, CSP), CORS
-├── client/               # Front : application Angular
+├── client/               # Front : application Angular (+ Dockerfile, nginx.conf, proxy.conf.json)
 │   └── src/app/
 │       ├── auth/         # Pages login / register / profile, service, interceptor, guard
 │       ├── categories/   # Liste, création, modification et suppression des catégories
 │       └── notes/        # Liste, création, filtres et suppression des notes
 ├── contracts/
 │   └── openapi.yaml      # Contrat de l'API : source de vérité pour le back ET le front
-├── docker-compose.yml    # Base PostgreSQL
+├── docker-compose.yml    # Toute l'application : db (PostgreSQL) + api (Spring) + web (Nginx)
+├── .dockerignore         # Fichiers jamais envoyés à Docker (.env, node_modules, target…)
 ├── redocly.yaml          # Règles de validation du contrat OpenAPI
 └── .github/workflows/    # CI du back, du front et du contrat
 ```
@@ -126,15 +127,39 @@ JWT_SECRET=une-chaine-aleatoire-d-au-moins-32-caracteres
 
 > ⚠️ `JWT_SECRET` doit faire **au moins 32 caractères**, sinon la génération des jetons échoue. Exemple pour en générer un : `openssl rand -base64 48`.
 
-### 2. Lancer la base de données
+### 2. Tout lancer avec Docker (le plus simple)
 
 ```bash
-docker compose up -d
+docker compose up --build -d
+```
+
+Docker Compose construit et démarre les 3 services :
+
+| Service | Rôle | Accessible depuis le PC |
+|---|---|---|
+| `db` | PostgreSQL | port 5433 (pour le mode dev) |
+| `api` | API Spring Boot (`api/Dockerfile`) | **non** : seulement via Nginx |
+| `web` | Nginx : sert le front compilé et transmet `/api/...` à l'API (`client/nginx.conf`) | **<http://localhost:8088>** |
+
+Le navigateur ne parle qu'à Nginx : le front et l'API ont donc **la même origine** (pas de requête cross-origin). La documentation de l'API est sur <http://localhost:8088/api/docs>.
+
+```bash
+docker compose ps          # état des services
+docker compose logs api    # messages de l'API
+docker compose down        # arrête tout (les données restent dans le volume notes-pgdata)
+```
+
+Les étapes suivantes (3 à 5) servent à développer **sans** Docker pour l'API et le front, avec le rechargement automatique.
+
+### 3. Mode dev : lancer seulement la base
+
+```bash
+docker compose up -d db
 ```
 
 PostgreSQL écoute sur le port **5433** de la machine (pour éviter un conflit avec un Postgres local sur 5432). Les tables sont créées automatiquement par Hibernate au démarrage de l'API.
 
-### 3. Lancer l'API
+### 4. Mode dev : lancer l'API
 
 ```bash
 cd api
@@ -148,7 +173,7 @@ L'API est disponible sur **<http://localhost:8087/api>** :
 
 > Ouvrir directement `http://localhost:8087/api` (ou une route protégée comme `/api/notes`) renvoie `{"message":"Authentification requise"}` : c'est normal, ces routes demandent d'être connecté. Pour explorer l'API, passer par `/api/docs`.
 
-### 4. Lancer le client
+### 5. Mode dev : lancer le client
 
 ```bash
 cd client
@@ -156,14 +181,14 @@ npm install
 npm start
 ```
 
-L'application est disponible sur **<http://localhost:4200>**. Pages : `/register`, `/login`, et les pages protégées `/notes` (accueil), `/notes/:id` (détail et modification d'une note), `/categories`, `/profile`.
+L'application est disponible sur **<http://localhost:4200>**. Le front appelle `/api/...` (même origine) : le serveur de dev d'Angular transmet ces appels à `http://localhost:8087` grâce à `client/proxy.conf.json`, comme Nginx le fait dans Docker. Pages : `/register`, `/login`, et les pages protégées `/notes` (accueil), `/notes/:id` (détail et modification d'une note), `/categories`, `/profile`.
 
 > L'ordre compte : **base → API → client**. Sans base, l'API ne démarre pas ; sans API, le client affiche « Impossible de joindre le serveur ».
 
 ### Arrêter
 
 ```bash
-docker compose stop      # arrête la base (les données sont conservées dans le volume notes-pgdata)
+docker compose stop      # arrête les conteneurs (les données sont conservées dans le volume notes-pgdata)
 ```
 
 ---
@@ -302,7 +327,7 @@ curl -b cookies.txt -X POST http://localhost:8087/api/categories \
 | **Déconnexion** | `POST /auth/logout` : l'API demande au navigateur de supprimer le cookie (`Max-Age=0`), le JavaScript ne pouvant pas effacer un cookie `HttpOnly`. |
 | **CSRF** | Le navigateur joint les cookies automatiquement, même aux requêtes déclenchées par un autre site. Protection par **double submit cookie** : l'API pose un cookie `XSRF-TOKEN` lisible en JS, le front le recopie dans le header `X-XSRF-TOKEN` pour chaque `POST`/`PATCH`/`DELETE`. Un autre site ne peut pas lire ce cookie (SOP), donc pas fabriquer le header : **403**. `SameSite=Lax` ajoute une deuxième barrière. Seules l'inscription et la connexion en sont exemptées (pas encore de session à détourner). |
 | **XSS** | 1) Le JWT est en `HttpOnly` : un script injecté ne peut pas le voler. 2) Angular échappe tout texte affiché avec `{{ }}`. 3) La **CSP** du client (`script-src 'self'`) bloque tout script inline ou externe. 4) L'interceptor n'envoie cookies et jeton CSRF **qu'à notre API** (`withCredentials` uniquement pour `API_BASE_URL`). |
-| **CORS / SOP** | L'API n'autorise que l'origine du front (`http://localhost:4200`), avec `Access-Control-Allow-Credentials: true` pour les cookies ; les autres origines sont refusées (testé). |
+| **CORS / SOP** | Le front appelle `/api` sur **sa propre origine** (proxy Nginx dans Docker, proxy Angular en dev) : pas de requête cross-origin. Le CORS reste configuré en filet de sécurité : seule l'origine `http://localhost:4200` est autorisée, avec `Access-Control-Allow-Credentials: true` ; les autres origines sont refusées (testé). |
 | **CSP** | API : `default-src 'none'; frame-ancestors 'none'` (elle ne renvoie que du JSON). Documentation Swagger UI : CSP dédiée qui n'autorise que nos propres scripts, styles et images (aucun script externe ou inline, pas d'iframe). Client : balise `<meta>` dans `index.html` qui limite scripts, styles, images et requêtes aux sources autorisées. |
 | **Messages d'erreur** | Même réponse 401 pour un e-mail inconnu et un mauvais mot de passe : on ne révèle pas quels e-mails ont un compte. |
 | **Secrets** | Dans `.env`, ignoré par Git. Jamais dans le code ni dans `application.properties`. |
@@ -355,6 +380,6 @@ Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et
 - [ ] Tests end-to-end
 - [x] Qualité de code : lint, formatage, couverture de tests (back et front, vérifiés par la CI)
 - [x] Documentation de l'API (Swagger UI sur `/api/docs`, à partir du contrat)
-- [ ] Conteneurisation complète (API + client + base) avec Docker Compose
+- [x] Conteneurisation complète (API + client + base) avec Docker Compose
 - [ ] `AGENTS.md`
 - [ ] Déploiement en ligne (URLs de production dans la CSP et le CORS)
