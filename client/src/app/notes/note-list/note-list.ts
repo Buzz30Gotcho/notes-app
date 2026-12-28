@@ -58,6 +58,7 @@ export class NoteList implements OnInit {
     content: [''],
     date: [''],
     categoryId: [''],
+    status: ['active' as NoteStatus],
   });
 
   /** Filtres de la liste : '' = pas de filtre. */
@@ -137,8 +138,8 @@ export class NoteList implements OnInit {
       return;
     }
 
-    const { title, content, date, categoryId } = this.form.getRawValue();
-    const input: NoteInput = { title: title.trim(), content };
+    const { title, content, date, categoryId, status } = this.form.getRawValue();
+    const input: NoteInput = { title: title.trim(), content, status };
     if (date) {
       input.date = date;
     }

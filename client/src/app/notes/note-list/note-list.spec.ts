@@ -157,13 +157,19 @@ describe('NoteList', () => {
       content: '10 km',
       date: '2026-12-12',
       categoryId: '',
+      status: 'draft',
     });
     component.submit();
 
     const req = httpMock.expectOne(`${API_BASE_URL}/notes`);
     expect(req.request.method).toBe('POST');
     // Titre nettoyé, pas de categoryId (vide), pas de status (le back met "active")
-    expect(req.request.body).toEqual({ title: 'Footing', content: '10 km', date: '2026-12-12' });
+    expect(req.request.body).toEqual({
+      title: 'Footing',
+      content: '10 km',
+      date: '2026-12-12',
+      status: 'draft',
+    });
     req.flush(makeNote());
 
     // La liste est rechargée
@@ -181,7 +187,13 @@ describe('NoteList', () => {
     const component = fixture.componentInstance as any;
     openForm(fixture);
 
-    component.form.setValue({ title: '   ', content: '', date: '', categoryId: '' });
+    component.form.setValue({
+      title: '   ',
+      content: '',
+      date: '',
+      categoryId: '',
+      status: 'active',
+    });
     component.submit();
     fixture.detectChanges();
 
@@ -194,7 +206,13 @@ describe('NoteList', () => {
     const component = fixture.componentInstance as any;
     openForm(fixture);
 
-    component.form.setValue({ title: 'Footing', content: '', date: '', categoryId: 'c-inconnue' });
+    component.form.setValue({
+      title: 'Footing',
+      content: '',
+      date: '',
+      categoryId: 'c-inconnue',
+      status: 'active',
+    });
     component.submit();
 
     httpMock
