@@ -36,9 +36,11 @@ Le projet met en pratique le développement full-stack : une API REST sécurisé
 | Connexion (JWT dans un cookie `HttpOnly`), connexion directe après inscription | ✅ | ✅ |
 | Profil de l'utilisateur connecté et déconnexion | ✅ | ✅ |
 | Catégories (liste, création avec couleur, modification, suppression) | ✅ | ✅ |
-| Notes : création, liste, filtres (statut, catégorie, dates), suppression | ✅ | ✅ |
+| Notes : création (statut au choix, « En cours » par défaut), liste, filtres (statut, catégorie, dates), suppression | ✅ | ✅ |
 | Notes : marquer comme terminée | ✅ | ✅ |
 | Notes : consultation détaillée et modification complète | ✅ | ✅ |
+| Notes : badge « En retard » (date passée et note en brouillon ou en cours) | — | ✅ |
+| Profil : modification du nom affiché (l'e-mail n'est pas affiché) | ✅ | ✅ |
 
 ✅ fait · ⏳ à venir
 
@@ -241,7 +243,7 @@ Les tests d'intégration démarrent l'application complète avec **MockMvc** et 
 ```bash
 cd client
 npm test                    # tous les tests (mode watch)
-npm run test:unit           # tests unitaires : les services (*.service.spec.ts)
+npm run test:unit           # tests unitaires : les services (*.service.spec.ts) et les règles métier (*.models.spec.ts, ex. « En retard »)
 npm run test:integration    # tests d'intégration : composants + template + service, serveur HTTP simulé
 npm run test:coverage       # tous les tests + couverture (rapport : coverage/notes-front/index.html, seuil 80 % lignes / 70 % branches)
 npm run build               # build de production
@@ -377,6 +379,7 @@ Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et
 - [x] Catégories et notes côté API et côté front
 - [x] Notes côté front : page de détail et modification complète
 - [x] Amélioration de l'interface (design commun beige / marron, pages responsives)
+- [x] Modification du profil, statut choisi à la création d'une note, badge « En retard »
 - [ ] Tests end-to-end
 - [x] Qualité de code : lint, formatage, couverture de tests (back et front, vérifiés par la CI)
 - [x] Documentation de l'API (Swagger UI sur `/api/docs`, à partir du contrat)
