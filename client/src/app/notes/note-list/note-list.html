@@ -28,7 +28,6 @@
         Contenu
         <textarea formControlName="content" rows="4" placeholder="Détails (facultatif)"></textarea>
       </label>
-
       <div class="form-row">
         <label class="field">
           Date (facultative)
@@ -41,6 +40,15 @@
             <option value="">Aucune</option>
             @for (category of categories(); track category.id) {
               <option [value]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          Statut
+          <select formControlName="status">
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ statusLabels[status] }}</option>
             }
           </select>
         </label>
