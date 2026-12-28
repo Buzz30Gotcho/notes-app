@@ -293,6 +293,12 @@ textarea:focus-visible {
   color: var(--muted);
 }
 
+/* Date passée et note pas finie */
+.status-overdue {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* Pastille de couleur d'une catégorie */
 .swatch {
   display: inline-block;

@@ -7,7 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiError } from '../../auth/auth.models';
 import { Category, DEFAULT_CATEGORY_COLOR } from '../../categories/categories.models';
 import { CategoriesService } from '../../categories/categories.service';
-import { NOTE_STATUS_LABELS, Note, NoteStatus } from '../notes.models';
+import { NOTE_STATUS_LABELS, Note, NoteStatus, isOverdue } from '../notes.models';
 import { NotesService } from '../notes.service';
 
 /**
@@ -29,6 +29,8 @@ export class NoteDetail implements OnInit {
   private readonly categoriesService = inject(CategoriesService);
 
   protected readonly statusLabels = NOTE_STATUS_LABELS;
+  /** Badge « En retard » : date passée et note pas finie. */
+  protected readonly isOverdue = isOverdue;
   protected readonly statuses = Object.keys(NOTE_STATUS_LABELS) as NoteStatus[];
   protected readonly defaultColor = DEFAULT_CATEGORY_COLOR;
 

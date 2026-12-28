@@ -17,6 +17,9 @@
         <header class="view-header">
           <h1 class="title">{{ note.title }}</h1>
           <span class="badge status-{{ note.status }}">{{ statusLabels[note.status] }}</span>
+          @if (isOverdue(note)) {
+            <span class="badge status-overdue">En retard</span>
+          }
         </header>
 
         <p class="meta">
