@@ -72,6 +72,7 @@ notes-app/
 │       ├── common/       # Gestion globale des erreurs -> réponses { "message": ... }
 │       └── config/       # Sécurité (Spring Security, CSRF, CSP), CORS
 ├── client/               # Front : application Angular (+ Dockerfile, nginx.conf, proxy.conf.json)
+│   ├── e2e/              # Tests end-to-end Playwright (parcours complets dans un vrai navigateur)
 │   └── src/app/
 │       ├── auth/         # Pages login / register / profile, service, interceptor, guard
 │       ├── categories/   # Liste, création, modification et suppression des catégories
@@ -254,6 +255,26 @@ npm run format:check        # Prettier : vérifie le formatage sans rien modifie
 
 Les appels HTTP sont simulés avec `HttpTestingController` : aucun back n'est nécessaire pour lancer les tests.
 
+### Tests end-to-end (Playwright)
+
+Un vrai navigateur (Chromium) clique dans l'application **complète** (front Nginx + API + PostgreSQL), comme un utilisateur. Les tests sont dans [`client/e2e/`](client/e2e) :
+
+| Fichier | Parcours testés |
+| --- | --- |
+| [`auth.e2e.ts`](client/e2e/auth.e2e.ts) | Page d'accueil, page protégée → `/login`, inscription → déconnexion → reconnexion, mauvais mot de passe, e-mail déjà utilisé |
+| [`notes.e2e.ts`](client/e2e/notes.e2e.ts) | Créer une note avec statut, la cocher « Terminée », l'ouvrir et la modifier, la supprimer, filtrer par statut, badge « En retard » |
+| [`categories-profile.e2e.ts`](client/e2e/categories-profile.e2e.ts) | Créer une catégorie et la donner à une note, modifier son nom affiché |
+
+```bash
+docker compose up -d --build     # 1. lancer toute l'appli (http://localhost:8088)
+cd client
+npx playwright install chromium  # 2. une seule fois : télécharger le navigateur
+npm run e2e                      # 3. lancer les tests E2E
+npm run e2e:report               # rapport HTML (traces et captures des tests en échec)
+```
+
+Chaque test crée son **propre compte** (e-mail unique) : les tests sont indépendants et peuvent tourner en parallèle. Une autre adresse peut être testée avec `E2E_BASE_URL=https://… npm run e2e`.
+
 Tests de sécurité du client : [`src/app/security/xss.spec.ts`](client/src/app/security/xss.spec.ts). Des notes, catégories et noms d'utilisateur piégés (`<script>`, `<img onerror>`, `<svg onload>`, liens `javascript:`, `<iframe>`) doivent s'afficher **comme du texte** : aucune balise créée, aucun code exécuté. Ces tests échouent bien si l'on introduit une faille (essai fait avec `[innerHTML]`). Le jeton CSRF côté client est testé dans `auth.interceptor.spec.ts` (header `X-XSRF-TOKEN` sur `POST`/`PATCH`/`DELETE`, jamais envoyé à un autre site).
 
 ---
@@ -349,6 +370,7 @@ GitHub Actions lance les vérifications sur chaque **Pull Request** et après ch
 | --- | --- | --- |
 | [`ci-api.yml`](.github/workflows/ci-api.yml) | `api/`, `contracts/`, `shared/` | Tests et couverture JaCoCo (JDK 17), lint (Checkstyle) et formatage (Spotless) |
 | [`ci-client.yml`](.github/workflows/ci-client.yml) | `client/`, `contracts/`, `shared/` | Tests unitaires, tests d'intégration, couverture, lint et formatage, build, en parallèle |
+| [`ci-e2e.yml`](.github/workflows/ci-e2e.yml) | `api/`, `client/`, `contracts/`, `docker-compose.yml` | Lance toute l'appli avec Docker Compose puis les tests E2E Playwright (rapport téléchargeable en cas d'échec) |
 | [`ci-contract.yml`](.github/workflows/ci-contract.yml) | `contracts/`, `redocly.yaml` | Validation du contrat OpenAPI avec Redocly CLI (règles dans [`redocly.yaml`](redocly.yaml)) |
 | [`docs.yml`](.github/workflows/docs.yml) | `contracts/` (sur `main` uniquement) | Publication de la documentation Swagger UI sur GitHub Pages |
 
@@ -380,7 +402,7 @@ Bonnes pratiques appliquées : droits minimum (`permissions: contents: read`) et
 - [x] Notes côté front : page de détail et modification complète
 - [x] Amélioration de l'interface (design commun beige / marron, pages responsives)
 - [x] Modification du profil, statut choisi à la création d'une note, badge « En retard »
-- [ ] Tests end-to-end
+- [x] Tests end-to-end (Playwright, lancés aussi par la CI)
 - [x] Qualité de code : lint, formatage, couverture de tests (back et front, vérifiés par la CI)
 - [x] Documentation de l'API (Swagger UI sur `/api/docs`, à partir du contrat)
 - [x] Conteneurisation complète (API + client + base) avec Docker Compose
