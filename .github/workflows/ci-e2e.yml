@@ -1,0 +1,83 @@
+name: CI E2E
+
+# Tests end-to-end : toute l'appli (base + API + front Nginx) est lancée avec
+# Docker Compose, puis Playwright clique dedans avec un vrai navigateur (Chromium).
+on:
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'client/**'
+      - 'contracts/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/ci-e2e.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'client/**'
+      - 'contracts/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/ci-e2e.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  e2e:
+    name: Tests E2E (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Secret JWT jetable, créé pour ce run uniquement (jamais écrit dans le dépôt)
+      - name: Start the app (Docker Compose)
+        run: |
+          export JWT_SECRET="$(openssl rand -base64 48)"
+          docker compose up -d --build
+
+      # L'API répond 401 sur /users/me sans cookie : ça veut dire qu'elle est prête
+      # (502 = Nginx est là mais l'API démarre encore).
+      - name: Wait for the API
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8088/api/users/me || true)
+            if [ "$code" = "401" ]; then echo "API prête"; exit 0; fi
+            sleep 2
+          done
+          docker compose logs api
+          exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: client
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        working-directory: client
+        run: npm run e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: client/playwright-report/
+          if-no-files-found: ignore
+
+      - name: Docker logs on failure
+        if: failure()
+        run: docker compose logs
