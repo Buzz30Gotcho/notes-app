@@ -1,0 +1,28 @@
+<header class="home-topbar">
+  <span class="brand">📝 Notes</span>
+  <nav class="home-nav" aria-label="Compte">
+    <a class="btn btn-ghost btn-sm" routerLink="/login">Se connecter</a>
+    <a class="btn btn-primary btn-sm" routerLink="/register">Créer un compte</a>
+  </nav>
+</header>
+
+<main class="page home">
+  <section class="hero">
+    <h1>Organise tes idées, simplement.</h1>
+    <p class="lead">Notes, catégories et suivi de tes tâches, au même endroit.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary cta-register" routerLink="/register">Créer un compte</a>
+      <a class="btn cta-login" routerLink="/login">Se connecter</a>
+    </div>
+  </section>
+
+  <ul class="features">
+    @for (feature of features; track feature.title) {
+      <li class="card feature">
+        <span class="feature-icon" aria-hidden="true">{{ feature.icon }}</span>
+        <h2>{{ feature.title }}</h2>
+        <p>{{ feature.text }}</p>
+      </li>
+    }
+  </ul>
+</main>

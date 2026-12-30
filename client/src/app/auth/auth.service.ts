@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 
@@ -10,6 +10,12 @@ import {
   UpdateProfileRequest,
   UserResponse,
 } from './auth.models';
+
+/**
+ * Marque une requête dont le 401 est NORMAL (simple vérification de session) :
+ * l'interceptor ne redirige alors pas vers /login. Ex. : un visiteur sur la page d'accueil.
+ */
+export const SILENT_401 = new HttpContextToken<boolean>(() => false);
 
 /**
  * Appels à la partie Authentification de l'API + état "qui est connecté".
@@ -65,10 +71,15 @@ export class AuthService {
     if (this.isLoggedIn()) {
       return of(true);
     }
-    return this.me().pipe(
-      map(() => true),
-      catchError(() => of(false)),
-    );
+    return this.http
+      .get<UserResponse>(`${this.baseUrl}/users/me`, {
+        context: new HttpContext().set(SILENT_401, true),
+      })
+      .pipe(
+        tap((user) => this.currentUser.set(user)),
+        map(() => true),
+        catchError(() => of(false)),
+      );
   }
 
   /** POST /auth/logout — l'API supprime le cookie. On oublie l'utilisateur même si l'appel échoue. */

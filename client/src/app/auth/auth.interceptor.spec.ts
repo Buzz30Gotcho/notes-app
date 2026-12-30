@@ -1,11 +1,11 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { API_BASE_URL } from '../api.config';
 import { XSRF_HEADER, authInterceptor } from './auth.interceptor';
-import { AuthService } from './auth.service';
+import { AuthService, SILENT_401 } from './auth.service';
 
 /** Crée / supprime le cookie XSRF-TOKEN dans le document de test. */
 const setXsrfCookie = (value: string) => (document.cookie = `XSRF-TOKEN=${value}; path=/`);
@@ -118,6 +118,21 @@ describe('authInterceptor', () => {
     httpMock
       .expectOne(`${API_BASE_URL}/auth/login`)
       .flush({ message: 'Identifiants invalides' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('should not redirect on a 401 marked SILENT_401 (simple session check)', () => {
+    http
+      .get(`${API_BASE_URL}/users/me`, { context: new HttpContext().set(SILENT_401, true) })
+      .subscribe({
+        error: () => {
+          /* erreur attendue : visiteur non connecté */
+        },
+      });
+    httpMock
+      .expectOne(`${API_BASE_URL}/users/me`)
+      .flush({ message: 'Authentification requise' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(navigate).not.toHaveBeenCalled();
   });
