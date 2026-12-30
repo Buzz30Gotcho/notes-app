@@ -6,15 +6,11 @@ on:
   pull_request:
     paths:
       - 'client/**'
-      - 'contracts/**'
-      - 'shared/**'
       - '.github/workflows/ci-client.yml'
   push:
     branches: [main]
     paths:
       - 'client/**'
-      - 'contracts/**'
-      - 'shared/**'
       - '.github/workflows/ci-client.yml'
 
 # La CI ne fait que lire le dépôt : aucun droit d'écriture.
