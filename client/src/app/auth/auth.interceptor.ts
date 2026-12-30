@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../api.config';
-import { AuthService } from './auth.service';
+import { AuthService, SILENT_401 } from './auth.service';
 
 /** Cookie posé par l'API (lisible en JS) et header attendu par Spring Security. */
 export const XSRF_COOKIE = 'XSRF-TOKEN';
@@ -52,7 +52,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((err: unknown) => {
       // 401 sur /auth/login = mauvais mot de passe : c'est la page de connexion qui gère.
       const isAuthRoute = req.url.startsWith(`${API_BASE_URL}/auth/`);
-      if (err instanceof HttpErrorResponse && err.status === 401 && !isAuthRoute) {
+      // SILENT_401 = simple vérification de session (guards) : un 401 y est normal.
+      const silent = req.context.get(SILENT_401);
+      if (err instanceof HttpErrorResponse && err.status === 401 && !isAuthRoute && !silent) {
         authService.clearSession();
         router.navigateByUrl('/login');
       }

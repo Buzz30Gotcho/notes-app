@@ -16,3 +16,14 @@ export const authGuard: CanActivateFn = () => {
     .checkSession()
     .pipe(map((loggedIn) => (loggedIn ? true : router.parseUrl('/login'))));
 };
+
+/**
+ * Pages réservées aux visiteurs (ex. : la page d'accueil) : un utilisateur déjà
+ * connecté n'a pas besoin de la vitrine, on l'envoie directement sur ses notes.
+ */
+export const guestGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  return inject(AuthService)
+    .checkSession()
+    .pipe(map((loggedIn) => (loggedIn ? router.parseUrl('/notes') : true)));
+};
